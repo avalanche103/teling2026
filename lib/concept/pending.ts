@@ -19,7 +19,11 @@ export interface PendingProductSummary {
 
 export function listPendingConceptProducts(): PendingProductSummary[] {
   return readConceptProducts()
-    .filter((p) => p.metadata?.import_status === "new")
+    .filter(
+      (p) =>
+        p.metadata?.import_status === "new" &&
+        p.metadata?.absent_from_price !== true,
+    )
     .map((p) => ({
       id: p.id,
       sku: p.sku,

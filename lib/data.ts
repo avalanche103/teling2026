@@ -20,6 +20,11 @@ import {
 } from "./normalize-char";
 import { getProductViewCount } from "./product-views";
 import {
+  loadSectionPopularImagesSnapshot,
+  writeSectionPopularImagesSnapshot,
+  type SectionPopularImageEntry,
+} from "./section-popular-images";
+import {
   groupForSectionId,
   refineActiveNetworkChars,
 } from "./microinform/chars";
@@ -237,8 +242,8 @@ function getProductImageSources() {
 function getLocalImageUrls(sku: string): string[] {
   const extensions = ["webp", "jpg", "jpeg", "png"];
   const imageSources = getProductImageSources();
-  // Prefer cache-busted enrich names (`sku_g1.jpg`) over legacy `sku_1.jpg`.
-  const prefixes = [`${sku}_g`, `${sku}_`];
+  // Prefer reordered packshot-first (`_p`), then enrich (`_g`), then legacy (`_`).
+  const prefixes = [`${sku}_p`, `${sku}_g`, `${sku}_`];
 
   for (const prefix of prefixes) {
     const batch: string[] = [];
@@ -313,35 +318,40 @@ function getProductThumbnailUrlFast(product: ProductRaw): string | null {
 /** Category photos only use products priced at least this many BYN. */
 const SECTION_IMAGE_MIN_PRICE_BYN = 100;
 
-type SectionImagePick = {
-  url: string;
-  views: number;
-  productId: number;
-  name: string;
-};
+type SectionImagePick = SectionPopularImageEntry;
 
 /**
- * Section photo rank: more views, then earlier product id, then name Z→A.
+ * Section photo rank: more views, then local packshot, then earlier product id, then name Z→A.
  * Product id is the creation order — the catalog has no separate created-at field.
  */
 function isBetterSectionImage(next: SectionImagePick, prev: SectionImagePick): boolean {
   if (next.views !== prev.views) return next.views > prev.views;
+  const nextLocal = next.url.startsWith("/images/");
+  const prevLocal = prev.url.startsWith("/images/");
+  if (nextLocal !== prevLocal) return nextLocal;
   if (next.productId !== prev.productId) return next.productId < prev.productId;
   return next.name.localeCompare(prev.name, "ru") > 0;
 }
 
-/** One pass over products → best image per direct section_id. */
-function getSectionPopularImageMap(): Map<number, SectionImagePick> {
-  if (_sectionPopularImageMap) return _sectionPopularImageMap;
+/** Eligible for subcategory art: priced ≥ min BYN, or «По запросу» (no positive price). */
+function isEligibleForSectionImage(price: number): boolean {
+  if (typeof price !== "number" || Number.isNaN(price) || price <= 0) return true;
+  return price >= SECTION_IMAGE_MIN_PRICE_BYN;
+}
 
+/** Live pass over products → best image per direct section_id. */
+function computeSectionPopularImageMap(): Map<number, SectionImagePick> {
   const bestBySection = new Map<number, SectionImagePick>();
+
   for (const product of getVisibleProductsRaw()) {
     const thumb = getProductThumbnailUrlFast(product);
     if (!thumb) continue;
-    if (!(product.price >= SECTION_IMAGE_MIN_PRICE_BYN)) continue;
+    if (!isEligibleForSectionImage(product.price)) continue;
+    const sku = typeof product.sku === "string" ? product.sku.trim() : "";
     const candidate: SectionImagePick = {
       url: thumb,
-      views: getProductViewCount(product.sku),
+      sku,
+      views: getProductViewCount(sku),
       productId: product.id,
       name: (product.name || "").trim(),
     };
@@ -350,9 +360,48 @@ function getSectionPopularImageMap(): Map<number, SectionImagePick> {
       bestBySection.set(product.section_id, candidate);
     }
   }
+  return bestBySection;
+}
 
-  _sectionPopularImageMap = bestBySection;
+function mapFromSectionPopularSnapshot(): Map<number, SectionImagePick> | null {
+  const snapshot = loadSectionPopularImagesSnapshot();
+  if (!snapshot) return null;
+  const map = new Map<number, SectionImagePick>();
+  for (const [key, entry] of Object.entries(snapshot.bySectionId)) {
+    map.set(Number(key), entry);
+  }
+  return map;
+}
+
+/**
+ * Prefer the daily disk snapshot so category photos stay stable until midnight cron.
+ * Falls back to a live compute only when the snapshot file is missing.
+ */
+function getSectionPopularImageMap(): Map<number, SectionImagePick> {
+  if (_sectionPopularImageMap) return _sectionPopularImageMap;
+
+  const fromDisk = mapFromSectionPopularSnapshot();
+  if (fromDisk) {
+    _sectionPopularImageMap = fromDisk;
+    return _sectionPopularImageMap;
+  }
+
+  _sectionPopularImageMap = computeSectionPopularImageMap();
   return _sectionPopularImageMap;
+}
+
+/** Recompute popular section images from current views and persist the daily snapshot. */
+export function rebuildSectionPopularImagesSnapshot(): {
+  updatedAt: string;
+  sectionCount: number;
+} {
+  const map = computeSectionPopularImageMap();
+  const snapshot = writeSectionPopularImagesSnapshot(map);
+  invalidateSectionCaches();
+  return {
+    updatedAt: snapshot.updatedAt,
+    sectionCount: Object.keys(snapshot.bySectionId).length,
+  };
 }
 
 function getPopularImageForSectionIds(sectionIds: number[]): string | null {

@@ -17,7 +17,12 @@ import {
   fetchTextWithCurlFallback,
 } from "@/lib/microinform/http-fetch";
 import { processMicroinformPackshot } from "@/lib/microinform/knockout-bg";
-import { readExfoCatalogCache, normalizeModelKey } from "./exfo-catalog";
+import {
+  isExforusJunkPicture,
+  readExfoCatalogCache,
+  normalizeModelKey,
+} from "./exfo-catalog";
+import { isKiwiInstrumentSpare } from "./section-hints";
 import { CONCEPT_DIR, KIWI_URL_MAP_PATH, PUBLIC_IMAGES_DIR } from "./paths";
 import { readConceptProducts, writeConceptProducts } from "./store";
 
@@ -233,6 +238,7 @@ function isTinyBitrixResize(src: string): boolean {
 
 function isJunkImageUrl(src: string): boolean {
   if (!src || src.startsWith("data:")) return true;
+  if (isExforusJunkPicture(src)) return true;
   if (
     /logo|icon|favicon|sprite|svg|pixel|1x1|service_|nonmanufac|yandeks|direkt|banner|header|CPriority|KIVITEKH_logo|mchfnw33vhvimknu|концепт|concept/i.test(
       src,
@@ -241,9 +247,16 @@ function isJunkImageUrl(src: string): boolean {
     return true;
   }
   // Known site-chrome iblock hashes (Concept logo / promo strips), not product shots.
-  if (/\/iblock\/(?:f32|9ce)\b/i.test(src)) return true;
+  if (/\/iblock\/(?:f32|9ce|53f)\b/i.test(src)) return true;
   if (isTinyBitrixResize(src)) return true;
   if (/resize_cache/i.test(src) && !isLargeBitrixResize(src)) return true;
+  return false;
+}
+
+function picturesNeedRefresh(pictures: string[] | undefined): boolean {
+  const pics = (pictures || []).filter((p) => typeof p === "string" && p.trim());
+  if (!pics.length) return true;
+  if (pics.every((p) => isJunkImageUrl(p) || isExforusJunkPicture(p))) return true;
   return false;
 }
 
@@ -266,19 +279,20 @@ export function isJunkDownloadedImage(width: number, height: number, byteSize: n
 }
 
 function imageIdentityKey(url: string): string {
-  // .../iblock/3af/epz1rr….jpg  or  .../3af/900_900_<hash>/epz1rr….jpg → same key
-  const m = url.match(
-    /\/iblock\/([a-z0-9]+)\/(?:\d+_\d+_[a-f0-9]+\/)?([^/?#]+)$/i,
-  );
-  if (m) return `${m[1]}/${m[2]}`.toLowerCase();
+  // Same product file may appear as /upload/iblock/…/name.jpg and resize_cache/…/520_520_…/name.jpg
+  const file = url.match(/\/([^/?#]+\.(?:jpe?g|png|webp))(?:\?|#|$)/i)?.[1];
+  if (file) return file.toLowerCase();
+  const m = url.match(/\/iblock\/([a-z0-9]+)\/(?:.*\/)?([^/?#]+)$/i);
+  if (m) return m[2].toLowerCase();
   return url.toLowerCase();
 }
 
 function collectImageUrls($: cheerio.CheerioAPI, pageUrl: string): string[] {
   const preferred = new Map<string, string>(); // identity → url
   const rank = (url: string): number => {
+    // Prefer full originals over resize_cache (exforus 1500px beats 520_520).
+    if (/\/upload\/iblock\//i.test(url) && !/resize_cache/i.test(url)) return 4;
     if (isLargeBitrixResize(url)) return 3;
-    if (/\/upload\/iblock\//i.test(url) && !/resize_cache/i.test(url)) return 2;
     return 1;
   };
   const push = (raw: string | undefined | null) => {
@@ -295,7 +309,13 @@ function collectImageUrls($: cheerio.CheerioAPI, pageUrl: string): string[] {
   const galleryRoot =
     ".catalog-detail__gallery, .detail-gallery-big, .product-detail-gallery, .product-item-detail-slider-container";
 
-  // Prefer sharp Bitrix 900_900 display images from gallery <img>, then lightbox hrefs.
+  // Prefer lightbox/original hrefs, then sharp Bitrix display images, then og:image.
+  $(galleryRoot)
+    .find("a[href*='/upload/']")
+    .each((_, el) => push($(el).attr("href")));
+  $(galleryRoot)
+    .find("link[itemprop='image']")
+    .each((_, el) => push($(el).attr("href")));
   $(galleryRoot)
     .find("img")
     .each((_, el) => {
@@ -304,17 +324,11 @@ function collectImageUrls($: cheerio.CheerioAPI, pageUrl: string): string[] {
       push($(el).attr("data-big"));
       push($(el).attr("data-large"));
     });
-  $(galleryRoot)
-    .find("a[href*='/upload/']")
-    .each((_, el) => push($(el).attr("href")));
+  push($('meta[property="og:image"]').attr("content"));
 
   if (!preferred.size) {
-    // Last resort: only product iblock images, never site chrome.
-    $("img").each((_, el) => {
-      const raw = $(el).attr("data-src") || $(el).attr("src");
-      if (!raw || !/\/upload\/iblock\//i.test(raw)) return;
-      push(raw);
-    });
+    // Last resort: only product iblock originals via links, never site-chrome <img>.
+    $("a[href*='/upload/iblock/']").each((_, el) => push($(el).attr("href")));
   }
 
   return [...preferred.values()].slice(0, MAX_IMAGES);
@@ -391,10 +405,47 @@ function kiwiSeriesFallbackKeys(articul: string): string[] {
   return [...new Set(out.filter((k) => k && k !== rawKey))];
 }
 
-function lookupUrlMap(map: UrlMap, articul: string): string {
+/** True when a kiwitest URL is clearly a spare/accessory card, not the parent instrument. */
+function isKiwiSpareProductUrl(url: string, articul: string): boolean {
+  const u = String(url || "").toLowerCase();
+  if (!u) return false;
+  if (/adapter|adapte|batter|аккумул|сумк|_bag|chekhol|запчаст|pouch|battery/i.test(u)) {
+    return true;
+  }
+  const compactArt = mapKey(articul).replace(/[^A-Z0-9]/g, "").toLowerCase();
+  const compactUrl = u.replace(/[^a-z0-9]/g, "");
+  // Full spare articul appears in the slug (e.g. kiwi_4100_125 / kiwi-73xx-fc).
+  if (compactArt.length >= 10 && compactUrl.includes(compactArt)) return true;
+  return false;
+}
+
+/** Parent instrument page wrongly attached to a spare SKU via series fallback. */
+function isKiwiSpareParentInstrumentUrl(
+  url: string,
+  articul: string,
+  name: string,
+): boolean {
+  if (!isKiwiInstrumentSpare(articul, name)) return false;
+  if (isKiwiSpareProductUrl(url, articul)) return false;
+  const u = String(url || "").toLowerCase();
+  return /reflektometr|tester|svarochn|adsl|vdsl|izmeritel|opticheskiy_tester|universalnyy|opticheskiy_svarochn|patchkord|analizator|multimetr/i.test(
+    u,
+  );
+}
+
+function lookupUrlMap(map: UrlMap, articul: string, name = ""): string {
   const key = mapKey(articul);
   const base = kiwiBaseModelKey(articul);
-  if (map[key] && isProductUrl(map[key])) return map[key];
+  const spare = isKiwiInstrumentSpare(articul, name);
+
+  if (map[key] && isProductUrl(map[key])) {
+    if (spare && isKiwiSpareParentInstrumentUrl(map[key], articul, name)) return "";
+    return map[key];
+  }
+
+  // Spares must not inherit the parent instrument card (73XX-FC → 7300, BAG → 6190, …).
+  if (spare) return "";
+
   if (base && map[base] && isProductUrl(map[base])) return map[base];
 
   // Prefix match: KIWI-7300-SM → KIWI-7300 page
@@ -580,13 +631,25 @@ async function ensureKiwiUrlIndex(force = false): Promise<UrlMap> {
   return map;
 }
 
-async function resolveKiwiUrl(articul: string, existingUrl: string): Promise<string> {
+async function resolveKiwiUrl(
+  articul: string,
+  existingUrl: string,
+  name = "",
+): Promise<string> {
   const map = await ensureKiwiUrlIndex(false);
-  const hit = lookupUrlMap(map, articul);
+  const spare = isKiwiInstrumentSpare(articul, name);
+  const hit = lookupUrlMap(map, articul, name);
   // Prefer map (series fallback / corrected paths) over a stale product URL.
-  if (hit) return hit;
+  if (hit && !(spare && isKiwiSpareParentInstrumentUrl(hit, articul, name))) {
+    return hit;
+  }
 
-  if (existingUrl && isProductUrl(existingUrl) && isKiwiHost(existingUrl)) {
+  if (
+    existingUrl &&
+    isProductUrl(existingUrl) &&
+    isKiwiHost(existingUrl) &&
+    !(spare && isKiwiSpareParentInstrumentUrl(existingUrl, articul, name))
+  ) {
     return existingUrl;
   }
 
@@ -598,19 +661,31 @@ async function resolveKiwiUrl(articul: string, existingUrl: string): Promise<str
       const $ = cheerio.load(html);
       const artRe = new RegExp(articul.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
       let found = "";
+      let foundSpare = "";
       $("a[href*='/product/']").each((_, el) => {
-        if (found) return;
         const href = $(el).attr("href") || "";
         const text = $(el).text();
         if (!/kiwi/i.test(href)) return;
         if (!artRe.test(href + text) && !artRe.test(href)) return;
         const abs = absoluteUrl(searchUrl, href);
-        if (abs && isProductUrl(abs)) found = abs;
+        if (!abs || !isProductUrl(abs)) return;
+        if (spare) {
+          if (isKiwiSpareProductUrl(abs, articul)) {
+            if (!foundSpare) foundSpare = abs;
+          } else if (isKiwiSpareParentInstrumentUrl(abs, articul, name)) {
+            return;
+          } else if (!found) {
+            found = abs;
+          }
+        } else if (!found) {
+          found = abs;
+        }
       });
-      if (found) {
-        map[mapKey(articul)] = preferKiwiUrl(map[mapKey(articul)], found);
+      const chosen = spare ? foundSpare || "" : found;
+      if (chosen) {
+        map[mapKey(articul)] = preferKiwiUrl(map[mapKey(articul)], chosen);
         writeUrlMap(map);
-        return found;
+        return chosen;
       }
     } catch {
       /* try next host */
@@ -681,6 +756,34 @@ export function sanitizeConceptEnrichment(): {
       product.metadata.pictures = [];
       clearedPics += 1;
     }
+    const pics = product.metadata?.pictures || [];
+    if (pics.some((p) => isExforusJunkPicture(p) || isJunkImageUrl(p))) {
+      const kept = pics.filter(
+        (p) =>
+          typeof p === "string" &&
+          p.startsWith("/images/") &&
+          !isExforusJunkPicture(p) &&
+          !isJunkImageUrl(p),
+      );
+      if (kept.length !== pics.length) {
+        product.metadata.pictures = kept;
+        clearedPics += 1;
+      }
+    }
+    // EXFO remote URLs were often wrong SSD shares or placeholders — force page re-scrape
+    // when nothing is cached locally yet.
+    if (vendor === "EXFO") {
+      const local = (product.metadata?.pictures || []).filter((p) =>
+        String(p).startsWith("/images/"),
+      );
+      const remote = (product.metadata?.pictures || []).filter((p) =>
+        /^https?:\/\//i.test(String(p)),
+      );
+      if (local.length === 0 && remote.length > 0) {
+        product.metadata.pictures = [];
+        clearedPics += 1;
+      }
+    }
   }
 
   writeConceptProducts(products);
@@ -698,12 +801,38 @@ async function enrichOne(product: ProductRaw): Promise<{
   if (pageUrl && isSearchUrl(pageUrl)) pageUrl = "";
 
   if (vendor === "KIWI") {
-    pageUrl = await resolveKiwiUrl(product.metadata?.articul || "", pageUrl);
+    pageUrl = await resolveKiwiUrl(
+      product.metadata?.articul || "",
+      pageUrl,
+      product.name || "",
+    );
   } else if (vendor === "EXFO") {
     pageUrl = resolveExfoUrl(product.metadata?.articul || "", pageUrl);
   }
 
   if (!pageUrl || !isProductUrl(pageUrl)) {
+    const art = product.metadata?.articul || "";
+    const spare =
+      vendor === "KIWI" && isKiwiInstrumentSpare(art, product.name || "");
+    // Spares without their own card must not keep parent instrument desc/photos.
+    if (spare) {
+      const label = (product.name || art || product.sku).trim();
+      return {
+        product: {
+          ...product,
+          metadata: {
+            ...product.metadata,
+            url: "",
+            description: label ? `<p>${label}</p>` : "",
+            pictures: [],
+            chars: [],
+          },
+        },
+        ok: true,
+        imagesDownloaded: 0,
+        error: "spare-no-own-page",
+      };
+    }
     return {
       product: {
         ...product,
@@ -982,7 +1111,9 @@ export async function enrichConceptProducts(options?: {
     if (idSet && !idSet.has(product.id)) continue;
 
     const hasDesc = Boolean(product.metadata?.description?.trim());
-    const hasPics = (product.metadata?.pictures?.length || 0) > 0;
+    const hasPics =
+      (product.metadata?.pictures?.length || 0) > 0 &&
+      !picturesNeedRefresh(product.metadata?.pictures);
     const badUrl = isSearchUrl(product.metadata?.url || "");
     if (onlyMissing && hasDesc && hasPics && !badUrl) continue;
 

@@ -76,3 +76,8 @@ nohup /usr/bin/node scripts/start-next.cjs > next-only.log 2>&1 </dev/null &
 
 `06:30 UTC` (= 09:30 Europe/Minsk) via `scripts/install-microinform-cron.sh` → `microinform-daily-sync.sh`.
 Do not use `CRON_TZ` on this VPS (it was ignored). Fetch/apply only; pending stay for admin.
+
+## Section images cron
+
+`21:00 UTC` (= 00:00 Europe/Minsk) via `scripts/install-section-images-cron.sh` → `section-images-daily.sh`.
+Rebuilds `data/section-popular-images.json` (category/subsection photos from product views). Auth: `SECTION_IMAGES_CRON_SECRET` or fallback `PRICE_ANALYSIS_CRON_SECRET`. After first deploy: run the wrapper once, then install cron.

@@ -89,10 +89,7 @@ export async function flushProductViews(): Promise<void> {
     if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
     writeFileSync(VIEWS_FILE, JSON.stringify(views), "utf-8");
     _dirtyIncrements = 0;
-    // Soft refresh: next catalog hit rebuilds section images from latest views.
-    // Dynamic import avoids a circular dependency with lib/data.ts.
-    const { invalidateSectionCaches } = await import("./data");
-    invalidateSectionCaches();
+    // Section photos use a daily snapshot — daytime view flushes must not reshuffle them.
   } finally {
     _flushing = false;
   }

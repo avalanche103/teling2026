@@ -91,6 +91,8 @@ export interface ProductRaw {
     cost_price?: number | null;
     /** moxa.com product page used as English packshot source (descriptions stay RU). */
     moxa_en_url?: string;
+    /** exfo.com product page used as manufacturer packshot source. */
+    exfo_en_url?: string;
   };
 }
 

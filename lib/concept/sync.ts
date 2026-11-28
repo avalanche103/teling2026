@@ -6,6 +6,10 @@ import {
   readExfoCatalogCache,
   type ExfoCatalogItem,
 } from "./exfo-catalog";
+import {
+  isExcludedExfoProduct,
+  isExfoFamilyCoveredByVariants,
+} from "./exfo-filters";
 import { isExcludedKiwiProduct } from "./kiwi-filters";
 import { readCachedKiwiPriceBook } from "./price-cache";
 import type { ParsedKiwiPriceBook } from "./parse-kiwi-price";
@@ -144,7 +148,10 @@ export function analyzeConceptCatalog(
           !isExcludedKiwiProduct(p.articul, p.name),
       )
     : [];
-  const exfoSelected = exfoEnabled && mappedTitles.has("EXFO") ? exfoItems : [];
+  const exfoSelected =
+    exfoEnabled && mappedTitles.has("EXFO")
+      ? exfoItems.filter((p) => !isExcludedExfoProduct(p.articul, p.name, p.url))
+      : [];
 
   const willCreateSections = new Set(
     Object.values(sectionMap)
@@ -173,7 +180,9 @@ export function analyzeConceptCatalog(
       kiwiProducts: (kiwiBook?.products || []).filter(
         (p) => !isExcludedKiwiProduct(p.articul, p.name),
       ).length,
-      exfoProducts: exfoItems.length,
+      exfoProducts: exfoItems.filter(
+        (p) => !isExcludedExfoProduct(p.articul, p.name, p.url),
+      ).length,
       selectedProducts: kiwiSelected.length + exfoSelected.length,
       willCreateSections,
       willSkipSections: vendorSections.filter(
@@ -206,20 +215,35 @@ function findSectionById(sections: SectionRaw[], id: number | null): SectionRaw 
   return sections.find((s) => s.id === id) || null;
 }
 
+function isJunkExfoPicture(url: string): boolean {
+  return /l7tv00efi27ks2tcoskskqrolnh2f986|\/iblock\/53f\b/i.test(url);
+}
+
 function mergeExfoPrevious(
   previous: ProductRaw | null,
   item: ExfoCatalogItem,
 ): ProductRaw | null {
   if (!previous) return null;
+  const prevPics = (previous.metadata.pictures || []).filter(
+    (p) => typeof p === "string" && p.trim() && !isJunkExfoPicture(p),
+  );
+  const itemPics = (item.pictures || []).filter(
+    (p) => typeof p === "string" && p.trim() && !isJunkExfoPicture(p),
+  );
+  const preferLocal = prevPics.filter((p) => p.startsWith("/images/"));
   return {
     ...previous,
     metadata: {
       ...previous.metadata,
-      pictures: previous.metadata.pictures?.length
-        ? previous.metadata.pictures
-        : item.pictures || [],
+      pictures: preferLocal.length
+        ? preferLocal
+        : itemPics.length
+          ? itemPics
+          : prevPics,
       description: previous.metadata.description || item.description || "",
-      url: previous.metadata.url || item.url || "",
+      url: /exforus\.ru/i.test(item.url || "")
+        ? item.url
+        : previous.metadata.url || item.url || "",
     },
   };
 }
@@ -309,16 +333,31 @@ export function applyConceptCatalog(params: {
     }
   }
 
+  const publishedExfoArticuls = previous
+    .filter((p) => {
+      const vendor = (p.vendor || p.metadata?.brand || "").toUpperCase();
+      return vendor === "EXFO" && p.metadata?.import_status !== "new";
+    })
+    .map((p) => p.metadata?.articul || "");
+
   if (enabled.has("exfo") && titleToSection.has("EXFO")) {
     for (const item of exfoItems) {
+      if (isExcludedExfoProduct(item.articul, item.name, item.url)) continue;
+      const key = productKey("EXFO", item.articul);
+      const prev = previousByKey.get(key) || null;
+      // Family landing (MAX-720C) when variants (MAX-720C-SM1-XX) already published.
+      if (
+        !prev &&
+        isExfoFamilyCoveredByVariants(item.articul, publishedExfoArticuls)
+      ) {
+        continue;
+      }
       const sectionId = defaultSectionIdForExfo(item.name, item.articul);
       const section =
         findSectionById(sections, sectionId) ||
         titleToSection.get("EXFO") ||
         findSectionById(sections, 489);
       if (!section) continue;
-      const key = productKey("EXFO", item.articul);
-      const prev = previousByKey.get(key) || null;
       const product = buildConceptProduct({
         vendor: "EXFO",
         articul: item.articul,
@@ -369,12 +408,27 @@ export function applyConceptCatalog(params: {
       nextProducts.push(prev);
       continue;
     }
+    // Drop excluded EXFO hubs/series instead of leaving them in the publish queue.
+    if (
+      vendor.toUpperCase() === "EXFO" &&
+      isExcludedExfoProduct(articul, prev.name || "", prev.metadata?.url || "")
+    ) {
+      continue;
+    }
+    if (
+      vendor.toUpperCase() === "EXFO" &&
+      prev.metadata?.import_status === "new" &&
+      isExfoFamilyCoveredByVariants(articul, publishedExfoArticuls)
+    ) {
+      continue;
+    }
     hiddenAbsent += 1;
+    const { import_status: _drop, ...restMeta } = prev.metadata || {};
     nextProducts.push({
       ...prev,
       visible: false,
       metadata: {
-        ...prev.metadata,
+        ...restMeta,
         absent_from_price: true,
         updated: absentStamp,
       },

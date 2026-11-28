@@ -4,9 +4,16 @@ import { notFound } from "next/navigation";
 import { ProductCard } from "@/components/catalog/ProductCard";
 import { ProductGallery } from "@/components/product/ProductGallery";
 import { ProductCharacteristics } from "@/components/product/ProductCharacteristics";
+import { ProductCompatibleLinks } from "@/components/product/ProductCompatibleLinks";
+import { ProductModifications } from "@/components/product/ProductModifications";
 import { ProductViewTracker } from "@/components/product/ProductViewTracker";
 import { ViewedProducts } from "@/components/product/ViewedProducts";
 import { ProductAddToRequest } from "@/components/request/ProductAddToRequest";
+import {
+  formatExfoModularModelLabel,
+  isExfoModularPlatform,
+  modularKind,
+} from "@/lib/concept/exfo-content";
 import {
   getCategoryAncestors,
   getCategoryById,
@@ -15,6 +22,7 @@ import {
 } from "@/lib/data";
 import { formatPrice, formatPriceValue, hasPrice, normalizeCurrency } from "@/lib/format";
 import { getOfferMerchantPolicies } from "@/lib/merchant-policies";
+import { splitProductDescription } from "@/lib/product-description";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -170,19 +178,43 @@ export default async function ProductPage({ params }: ProductPageProps) {
   const ancestors = category ? getCategoryAncestors(category.id) : [];
   const crumbCategories = category ? [...ancestors, category] : [];
   const showVatDetails = hasPrice(product.price);
-  const maxCharRows = product.chars.reduce(
-    (max, group) => Math.max(max, group.items.length),
-    0,
-  );
-  const charsBasedHeight = maxCharRows > 0 ? 280 + maxCharRows * 48 : 0;
-  // 12 lines of description text (leading-7) plus card paddings/title area.
-  const minDescriptionHeight = 220 + 12 * 28;
-  const sharedDetailsHeight = Math.max(charsBasedHeight, minDescriptionHeight);
+  const { bodyHtml, modifications } = splitProductDescription(product.description || "");
+  const hasChars = product.chars.length > 0;
+  const hasDesc = Boolean(bodyHtml);
+  const hasMods = modifications.length > 0;
 
   const relatedProducts = Array.from(new Set(product.relatedSkus))
     .filter((relatedSku) => relatedSku && relatedSku !== product.sku)
     .map((relatedSku) => getProductSummaryBySku(relatedSku))
     .filter((item): item is NonNullable<typeof item> => Boolean(item));
+
+  const equipmentKind =
+    product.chars
+      .flatMap((g) => g.items || [])
+      .find((i) => /^вид оборудования$/i.test(i.name || ""))
+      ?.value || "";
+  const isPlatformCard =
+    /^платформа$/i.test(equipmentKind) || isExfoModularPlatform("", product.name);
+
+  const compatibleRows = relatedProducts.map((item) => {
+    const modelMatch = item.name.match(
+      /\b((?:FTBx?|LTB)-[A-Za-z0-9-]+|OSICS|CTP10)\b/i,
+    );
+    const model = modelMatch
+      ? formatExfoModularModelLabel(modelMatch[1]!.toUpperCase().replace(/^FTBX/i, "FTBX"))
+      : item.name.replace(/^EXFO\s+/i, "").slice(0, 40);
+    const kind =
+      modularKind(item.name, modelMatch?.[1] || "") ||
+      (isPlatformCard ? "Модуль" : "Платформа");
+    return { sku: item.sku, model, kind };
+  });
+  const hasCompatible = compatibleRows.length > 0;
+  const compatibleTitle = isPlatformCard
+    ? "Совместимые модули"
+    : "Совместимые платформы";
+
+  const hasRightColumn = hasDesc || hasMods || hasCompatible;
+  const dualDetails = hasChars && hasRightColumn;
 
   const similarProducts = Array.from(new Set(product.analogSkus))
     .filter((analogSku) => analogSku && analogSku !== product.sku)
@@ -352,34 +384,40 @@ export default async function ProductPage({ params }: ProductPageProps) {
         </div>
       </div>
 
-      <section
-        className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-2"
-        style={
-          sharedDetailsHeight
-            ? ({ "--details-height": `${sharedDetailsHeight}px` } as { [key: string]: string })
-            : undefined
-        }
-      >
-        {product.chars.length > 0 && (
-          <ProductCharacteristics
-            groups={product.chars}
-            heightPx={sharedDetailsHeight}
-          />
-        )}
+      {hasChars || hasRightColumn ? (
+        <section
+          className={`mt-10 grid grid-cols-1 gap-6 ${
+            hasChars || dualDetails
+              ? "lg:grid-cols-2 lg:items-start"
+              : ""
+          }`}
+        >
+          {hasChars ? (
+            <ProductCharacteristics groups={product.chars} stretch={false} />
+          ) : null}
 
-        {product.description && (
-          <div
-            className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 lg:h-[var(--details-height)]"
-          >
-            <h2 className="mb-3 text-lg font-bold text-black">Описание</h2>
-            <div
-              className="product-description prose prose-slate min-h-0 max-w-none flex-1 overflow-y-auto pr-1 text-[15px] leading-7 text-black prose-headings:text-black prose-p:text-black prose-li:text-black prose-strong:text-black [&_p]:text-justify [&_p]:indent-6 [&_p]:leading-7 [&_p]:mb-4 [&_p:last-child]:mb-0 [&_div]:mb-3 [&_div:last-child]:mb-0 [&_td]:align-top [&_table]:w-full"
-              // Trusted supplier HTML from imported JSON source.
-              dangerouslySetInnerHTML={{ __html: product.description }}
-            />
-          </div>
-        )}
-      </section>
+          {hasRightColumn ? (
+            <div className="flex min-h-0 flex-col gap-6">
+              {hasDesc ? (
+                <div className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5">
+                  <h2 className="mb-3 text-lg font-bold text-black">Описание</h2>
+                  <div
+                    className="product-description prose prose-slate min-h-0 max-w-none text-[15px] leading-7 text-black prose-headings:text-black prose-p:text-black prose-li:text-black prose-strong:text-black [&_p]:mb-4 [&_p]:text-left [&_p]:leading-7 [&_p:last-child]:mb-0 [&_div]:mb-3 [&_div:last-child]:mb-0"
+                    // Trusted supplier HTML from imported JSON source.
+                    dangerouslySetInnerHTML={{ __html: bodyHtml }}
+                  />
+                </div>
+              ) : null}
+
+              {hasMods ? <ProductModifications rows={modifications} /> : null}
+
+              {hasCompatible ? (
+                <ProductCompatibleLinks title={compatibleTitle} rows={compatibleRows} />
+              ) : null}
+            </div>
+          ) : null}
+        </section>
+      ) : null}
 
       {(relatedProducts.length > 0 || similarProducts.length > 0) && (
         <section className="mt-12 space-y-10">

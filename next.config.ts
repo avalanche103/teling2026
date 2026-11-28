@@ -49,8 +49,40 @@ const nextConfig: NextConfig = {
         hostname: "kiwitech.ru",
         pathname: "/**",
       },
+      {
+        protocol: "https",
+        hostname: "www.kiwitest.ru",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "kiwitest.ru",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "exforus.ru",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "www.exforus.ru",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "www.exfo.com",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "exfo.com",
+        pathname: "/**",
+      },
     ],
-    formats: ["image/avif", "image/webp"],
+    // WebP only: sharp AVIF flattens transparent cutouts to opaque white,
+    // so catalog `bg-slate-100` never shows through product packshots.
+    formats: ["image/webp"],
     deviceSizes: [640, 750, 828, 1080, 1200],
     imageSizes: [16, 32, 48, 64, 96, 128, 256],
     minimumCacheTTL: 60 * 60 * 24 * 30,

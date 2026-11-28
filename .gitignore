@@ -58,6 +58,9 @@ next-env.d.ts
 /data/microinform/sync-log.json
 /data/microinform/sync-task-*.log
 /data/product-views.json
+/data/section-popular-images.json
+/data/section-images-cron-stdout.log
+/data/section-images-cron-stderr.log
 /data/price-analysis-cron-stdout.log
 /data/price-analysis-cron-stderr.log
 /data/price-analysis-scheduler.json

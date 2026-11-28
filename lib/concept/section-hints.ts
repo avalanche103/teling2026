@@ -4,6 +4,12 @@ import type { SectionMap, SectionMapAction } from "./store";
 /** SKS group «Измерительное оборудование для СКС» (not fiber optics / 282). */
 export const NETWORK_TEST_PARENT_ID = 682;
 
+/** Platforms + plug-in modules under ВОЛС instruments. */
+export const MODULAR_SOLUTIONS_SECTION_ID = 684;
+
+/** Batteries, bags, adapters/connectors for instruments — not fiber consumables. */
+export const INSTRUMENT_SPARES_SECTION_ID = 685;
+
 /**
  * Public catalog slug for a new section (SSD style: latin + underscore).
  * Must never include supplier markers like "concept".
@@ -22,6 +28,32 @@ function isNetworkTestPriceSection(title: string): boolean {
     /gigabit\s*ethernet|10g\s*ethernet|анализатор.*ethernet/.test(t) ||
     /радиочастот|афу|\brf\b/.test(t)
   );
+}
+
+/** True when KIWI SKU is a spare (adapter / battery / bag), not a complete instrument. */
+export function isKiwiInstrumentSpare(articul: string, name: string): boolean {
+  const art = String(articul || "")
+    .toLowerCase()
+    .replace(/\s+/g, "");
+  const blob = `${articul} ${name}`.toLowerCase().replace(/\s+/g, " ");
+
+  // Cleaning kits mention «адаптеров» but are fiber tools, not instrument ZIP.
+  if (/очистк|kit-cln|kit-std|kit-ftth|набор для очистки/.test(blob)) {
+    return false;
+  }
+
+  // Avoid JS \\b — it does not treat Cyrillic as word chars.
+  if (/батаре|аккумулятор|сумка|чехол|-bag|_bag|-btr/.test(blob)) {
+    return true;
+  }
+  if (/сменн\w*\s+адаптер/.test(blob)) return true;
+  if (/адаптер\s+(fc|sc|lc|st|для)/.test(blob)) return true;
+  // Connector adapters: KIWI-73XX-FC / KIWI-435X-SC / KIWI-4100-125
+  if (/kiwi-\d[\w-]*-(fc|sc|lc|st|upc|apc)\b/.test(art)) return true;
+  if (/kiwi-\d[\w-]*-\d{2,4}$/.test(art) && /адаптер|разъем|разъём/.test(blob)) {
+    return true;
+  }
+  return false;
 }
 
 /** Default catalog section for a KIWI price-list category title. */
@@ -52,17 +84,21 @@ export function refineSectionId(
 ): number | null {
   const blob = `${sectionTitle} ${articul} ${name}`.toLowerCase();
 
-  // Copper / DSL / Ethernet / RF: never spill into optical tester leaves.
+  // If the price-list section itself is a network-test leaf, keep mapped section
+  // (unless the SKU is clearly a battery/bag/adapter spare).
+  if (isKiwiInstrumentSpare(articul, name)) {
+    return INSTRUMENT_SPARES_SECTION_ID;
+  }
+  if (isNetworkTestPriceSection(sectionTitle)) {
+    return mappedSectionId;
+  }
+
+  // Copper / DSL / Ethernet / RF instruments: never spill into optical tester leaves.
   if (/adsl|vdsl|kiwi-211/.test(blob)) return 676;
   if (/\be1\b|kiwi-1130/.test(blob)) return 675;
   if (/10g\s*ethernet|kiwi-3140/.test(blob)) return 678;
   if (/gigabit\s*ethernet|kiwi-3130/.test(blob)) return 677;
   if (/радиочастот|афу|kiwi-9100/.test(blob)) return 680;
-
-  // If the price-list section itself is a network-test leaf, keep mapped section.
-  if (isNetworkTestPriceSection(sectionTitle)) {
-    return mappedSectionId;
-  }
 
   if (/рефлектометр|otdr|kiwi-7[2-4]/.test(blob)) return 489;
   if (/сварк|kiwi-61|kiwi-64|kiwi-65|электрод/.test(blob)) return 487;
@@ -81,22 +117,129 @@ export function refineSectionId(
   return mappedSectionId;
 }
 
+/**
+ * Map EXFO SKU → leaf under «Приборы… для ВОЛС».
+ * Standalone instruments stay in 489/490/491; platforms/modules → 684; ZIP → 685.
+ * Never dump EXFO into fiber accessories (486).
+ */
 export function defaultSectionIdForExfo(name: string, articul: string): number {
-  const blob = `${name} ${articul}`.toLowerCase();
-  if (/платформ|ftb-?\d|max-?tester|axs/.test(blob) && !/модул/.test(blob)) return 489;
-  if (/модул|ftbx|ftb-\d{3,}/.test(blob) && /рефлект|otdr|720|730|735|740|750|760/.test(blob)) {
+  const blob = `${name} ${articul}`.toLowerCase().replace(/\s+/g, " ");
+  const art = String(articul || "")
+    .toLowerCase()
+    .replace(/\s+/g, "");
+
+  // 1) Modular platforms + plug-in modules (before ZIP — names may mention batteries).
+  if (
+    /платформ|\bftb-1v2|\bftb-[245]\b|\bftb-500|\bftb.?duo\b|\bltb-|\bosics|\bctp10/.test(
+      blob,
+    ) ||
+    /^ftb-(1v2|[245]|500|duo)/.test(art) ||
+    /^ltb-/.test(art) ||
+    /^osics/.test(art) ||
+    /^ctp10/.test(art)
+  ) {
+    return MODULAR_SOLUTIONS_SECTION_ID;
+  }
+  // Any FTBx / legacy FTB-7xxx module family (OTDR, OPM, OLS, OSA, transport, switches).
+  if (
+    /\bftbx-/.test(blob) ||
+    /^ftbx-/.test(art) ||
+    /\bftb-7[2-6]\d/.test(blob) ||
+    /^ftb-7[2-6]\d/.test(art) ||
+    (/модул/.test(blob) && !/\bsfp\b/.test(blob)) ||
+    // Avoid matching «определитель» (substring «делитель»).
+    /переключател|(?:^|[^а-яёa-z0-9])делитель(?:[^а-яёa-z0-9]|$)|\bftbx-91\d{2}|\bftbx-96\d{2}/.test(
+      blob,
+    )
+  ) {
+    return MODULAR_SOLUTIONS_SECTION_ID;
+  }
+
+  // 2) Instrument spare parts (batteries, bags, connector adapters).
+  // Avoid JS \\b with Cyrillic — match substrings / Latin article prefixes instead.
+  if (
+    /батаре|аккумулятор|сумка|чехол/.test(blob) ||
+    /^(foa|foas|eui|gp-)/.test(art) ||
+    /\bgp-10-\d|\bgp-\d{3,5}\b/.test(blob)
+  ) {
+    return INSTRUMENT_SPARES_SECTION_ID;
+  }
+
+  // 3) Standalone handheld instruments.
+  // OTDR MAX-7xx / AXS / named reflectometer (not a module — modules caught above).
+  if (
+    (/\bmax-7\d{2}/.test(blob) ||
+      /^max-7\d{2}/.test(art) ||
+      /\baxs-\d/.test(blob) ||
+      /^axs-\d/.test(art) ||
+      /рефлект|otdr|\biolm\b/.test(blob)) &&
+    !/модул/.test(blob)
+  ) {
     return 489;
   }
-  if (/рефлект|otdr|iolm|max-7|axs-1/.test(blob)) return 489;
-  if (/тестер|olts|max-9|ftbx-94/.test(blob)) return 490;
-  if (/измерител.*мощн|power.?meter|px[-\s]?\d/.test(blob)) return 491;
-  if (/источник|ols|fls/.test(blob) && !/видимого|vfl/.test(blob)) return 492;
-  if (/vfl|видимого|fsl|локатор/.test(blob)) return 493;
-  if (/аттенюатор|voa/.test(blob)) return 494;
-  if (/идентификатор|live.?fiber|fid|lfd/.test(blob)) return 495;
-  if (/микроскоп|fip|connector|probe/.test(blob)) return 496;
-  if (/модул/.test(blob)) return 489;
-  return 489;
+
+  // Handheld optical testers / OLTS / multimeters.
+  if (
+    /оптическ\w*\s+тестер|\bтестер\b|\bolts\b|\bfiberbasix|\box1\b|optical xplorer|мультиметр|\bpxm\b|\blxm\b/.test(
+      blob,
+    ) ||
+    /\bfot-\d/.test(blob) ||
+    /^fot-\d/.test(art) ||
+    /^(pxm|lxm)/.test(art) ||
+    /\bmax-9\d{2}/.test(blob) ||
+    /^max-9\d{2}/.test(art)
+  ) {
+    return 490;
+  }
+
+  // Handheld power meters (not FTBx modules).
+  if (
+    /измерител[ья]\w*\s+(?:оптическ\w*\s+)?мощн|power.?meter/.test(blob) ||
+    /\bfpm-|\bppm-|\bppm1\b|\bpx-?1\b/.test(blob) ||
+    /^(fpm|ppm|ppm1|px1)/.test(art)
+  ) {
+    return 491;
+  }
+
+  // VFL / fault locators.
+  if (
+    /\bvfl\b|видимого излуч|визуальн\w*\s+локатор|определитель поврежден|детектор поврежден|\bfls-14|\bfls-17|\bfls-24/.test(
+      blob,
+    ) ||
+    /^fls-(14|17\d|24\d)/.test(art)
+  ) {
+    return 493;
+  }
+
+  // Light sources (not VFL; FTBx-2150 already modular above).
+  if (
+    (/источник\w*\s+излуч|light.?source|\bols-|\bfls-|\bt100s/.test(blob) ||
+      /^(ols|fls|t100s)/.test(art)) &&
+    !/\bvfl\b|видимого/.test(blob)
+  ) {
+    return 492;
+  }
+
+  if (/микроскоп|видеомикроскоп|\bfip-|\bconnector.?max/.test(blob) || /^fip-/.test(art)) {
+    return 496;
+  }
+  if (/аттенюатор|\bvoa\b|\bfva-/.test(blob) || /^fva-/.test(art)) return 494;
+  if (
+    /идентификатор|live.?fiber|\blfd-|\bдетектор активн/.test(blob) ||
+    /^lfd-/.test(art)
+  ) {
+    return 495;
+  }
+
+  // Spectrum / transport analyzers that slipped past FTBx patterns — still modular.
+  if (
+    /анализатор|спектр|дисперс|power blazer|cwdm|dwdm/.test(blob)
+  ) {
+    return MODULAR_SOLUTIONS_SECTION_ID;
+  }
+
+  // Unknown EXFO: prefer spares over fiber accessories / reflectometers.
+  return INSTRUMENT_SPARES_SECTION_ID;
 }
 
 export function buildDefaultSectionMap(
@@ -118,7 +261,7 @@ export function buildDefaultSectionMap(
       selectedFilters: ["brand", "price"],
     };
   }
-  // Synthetic EXFO bucket title used by catalog sync.
+  // Synthetic EXFO bucket title used by catalog sync (leaf chosen per SKU).
   map["EXFO"] = { action: "existing", sectionId: 489 };
   return map;
 }

@@ -1,4 +1,5 @@
 import type { ProductRaw, SectionRaw } from "@/lib/types";
+import { improveExfoDisplayName } from "./exfo-content";
 import { computeConceptPrice } from "./pricing";
 import { allocateId, allocateSku } from "./sku";
 import type { ConceptState } from "./store";
@@ -81,7 +82,11 @@ export function buildConceptProduct(params: {
   const id = allocateId(state, `${vendor}::${articul}`);
 
   const displayName =
-    vendor === "KIWI" ? ensureNameContainsArticul(name, articul) : name;
+    vendor === "KIWI"
+      ? ensureNameContainsArticul(name, articul)
+      : vendor === "EXFO"
+        ? improveExfoDisplayName(name, articul, section.name)
+        : name;
   const previousCustom = previous?.custom_name ?? null;
   const nextCustom =
     vendor === "KIWI" && previousCustom

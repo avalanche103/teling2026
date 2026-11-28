@@ -13,8 +13,8 @@ export function ProductCard({ product }: ProductCardProps) {
   const href = `/product/${encodeURIComponent(product.sku)}`;
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-      <Link href={href} className="relative block min-h-[220px] bg-slate-100">
+    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+      <Link href={href} className="relative block min-h-[220px] shrink-0 bg-slate-100">
         {product.thumbnail ? (
           <Image
             src={product.thumbnail}
@@ -44,28 +44,35 @@ export function ProductCard({ product }: ProductCardProps) {
           </h3>
         </Link>
 
-        {product.brand ? (
-          <p className="text-sm text-black/80">{product.brand}</p>
-        ) : null}
+        <p className={`text-sm ${product.brand ? "text-black/80" : "opacity-0"}`}>
+          {product.brand || "—"}
+        </p>
 
-        {product.highlights && product.highlights.length > 0 ? (
-          <ul className="space-y-0.5 text-xs text-slate-600">
-            {product.highlights.map((line) => (
-              <li key={line} className="truncate" title={line}>
-                {line}
+        <ul className="space-y-0.5 text-xs text-slate-600">
+          {[0, 1].map((idx) => {
+            const line = (product.highlights || [])[idx];
+            return (
+              <li
+                key={line || `pad-${idx}`}
+                className={`truncate ${line ? "" : "opacity-0"}`}
+                title={line || undefined}
+              >
+                {line || "—"}
               </li>
-            ))}
-          </ul>
-        ) : null}
+            );
+          })}
+        </ul>
 
-        <div className="mt-auto rounded-xl bg-slate-100 px-3 py-2 text-center">
-          <span className="text-lg font-bold text-black">
-            {formatPrice(product.price, product.currency)}
-          </span>
-          {showVatLabel && <span className="ml-2 text-xs text-black/60">с НДС</span>}
+        <div className="mt-auto flex flex-col gap-2">
+          <div className="rounded-xl bg-slate-100 px-3 py-2 text-center">
+            <span className="text-lg font-bold text-black">
+              {formatPrice(product.price, product.currency)}
+            </span>
+            {showVatLabel && <span className="ml-2 text-xs text-black/60">с НДС</span>}
+          </div>
+
+          <AddToRequestButton sku={product.sku} qty={1} compact label="В запрос" />
         </div>
-
-        <AddToRequestButton sku={product.sku} qty={1} compact label="В запрос" />
       </div>
     </article>
   );

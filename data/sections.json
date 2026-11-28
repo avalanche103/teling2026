@@ -4398,7 +4398,8 @@
       "picture": "",
       "selected_filters": [
         "brand",
-        "price"
+        "price",
+        "char:Комплектация"
       ],
       "source": "concept"
     }
@@ -4419,7 +4420,9 @@
       "picture": "",
       "selected_filters": [
         "brand",
-        "price"
+        "price",
+        "char:Вид",
+        "char:Стандарт"
       ],
       "source": "concept"
     }
@@ -4440,7 +4443,8 @@
       "picture": "",
       "selected_filters": [
         "brand",
-        "price"
+        "price",
+        "char:Комплектация"
       ],
       "source": "concept"
     }
@@ -4461,7 +4465,8 @@
       "picture": "",
       "selected_filters": [
         "brand",
-        "price"
+        "price",
+        "char:Комплектация"
       ],
       "source": "concept"
     }
@@ -4482,7 +4487,9 @@
       "picture": "",
       "selected_filters": [
         "brand",
-        "price"
+        "price",
+        "char:Вид оборудования",
+        "char:Диапазон частот"
       ],
       "source": "concept"
     }
@@ -4524,7 +4531,57 @@
       "picture": "",
       "selected_filters": [
         "brand",
-        "price"
+        "price",
+        "char:Тип товара",
+        "char:Типы тестируемого кабеля",
+        "char:Дисплей",
+        "char:Интерфейсные разъемы"
+      ],
+      "source": "local"
+    }
+  },
+  {
+    "id": 684,
+    "name": "Модульные решения",
+    "parent": 282,
+    "external_id": "modulnye_resheniya",
+    "metadata": {
+      "id": 684,
+      "name": "Модульные решения",
+      "sort": 1014,
+      "code": "modulnye_resheniya",
+      "url": "",
+      "level": 3,
+      "parent_id": 282,
+      "picture": "",
+      "selected_filters": [
+        "brand",
+        "price",
+        "char:Вид оборудования",
+        "char:Тип волокна"
+      ],
+      "source": "local"
+    }
+  },
+  {
+    "id": 685,
+    "name": "Запасные части приборов",
+    "parent": 282,
+    "external_id": "zapasnye_chasti_priborov",
+    "metadata": {
+      "id": 685,
+      "name": "Запасные части приборов",
+      "sort": 1015,
+      "code": "zapasnye_chasti_priborov",
+      "url": "",
+      "level": 3,
+      "parent_id": 282,
+      "picture": "",
+      "selected_filters": [
+        "brand",
+        "price",
+        "char:Вид",
+        "char:Тип разъема"
       ],
       "source": "local"
     }

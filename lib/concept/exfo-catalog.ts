@@ -5,6 +5,7 @@ import { fetchTextWithCurlFallback } from "@/lib/microinform/http-fetch";
 import { isConceptOwnedBrand } from "./blocked-brands";
 import { CONCEPT_DIR, EXFO_CACHE_PATH } from "./paths";
 import { readConceptProducts, readSsdProducts } from "./store";
+import { isExcludedExfoProduct } from "./exfo-filters";
 import { defaultSectionIdForExfo } from "./section-hints";
 
 export type ExfoSource =
@@ -82,6 +83,14 @@ export function extractArticulFromName(name: string): string {
 }
 
 /** Prefer explicit Арт. when it looks like a model; never keep c-tt 01- codes as key. */
+function looksLikeCleanModelArticul(value: string): boolean {
+  const v = value.replace(/\s+/g, "-").replace(/-+/g, "-");
+  // Reject Cyrillic slug articuls from URL paths ("EXFO-АНАЛИЗАТОР-…").
+  if (/[А-ЯЁа-яё]/.test(v)) return false;
+  if (v.length > 48) return false;
+  return /^[A-Z0-9][A-Z0-9+./-]{1,47}$/i.test(v);
+}
+
 export function resolveModelArticul(
   name: string,
   preferred?: string | null,
@@ -90,10 +99,17 @@ export function resolveModelArticul(
     .replace(/\s+/g, " ")
     .trim();
   if (preferredClean && !isInternalSupplierSku(preferredClean)) {
-    const fromPreferred = preferredClean.match(MODEL_RE)?.[1] || preferredClean;
-    return {
-      articul: fromPreferred.replace(/\s+/g, "-").replace(/-+/g, "-").toUpperCase(),
-    };
+    const fromPreferred = preferredClean.match(MODEL_RE)?.[1];
+    if (fromPreferred) {
+      return {
+        articul: fromPreferred.replace(/\s+/g, "-").replace(/-+/g, "-").toUpperCase(),
+      };
+    }
+    if (looksLikeCleanModelArticul(preferredClean)) {
+      return {
+        articul: preferredClean.replace(/\s+/g, "-").replace(/-+/g, "-").toUpperCase(),
+      };
+    }
   }
   const fromName = extractArticulFromName(name);
   return {
@@ -130,7 +146,9 @@ function seedFromSsd(): ExfoCatalogItem[] {
     const brand = (p.metadata?.brand || p.vendor || "").toUpperCase();
     return brand.includes("EXFO") || /\bEXFO\b/i.test(p.name || "");
   });
-  return exfo.map((p) => productToItem(p, "ssd"));
+  return exfo
+    .map((p) => productToItem(p, "ssd"))
+    .filter((i) => !isExcludedExfoProduct(i.articul, i.name, i.url));
 }
 
 function seedFromConcept(): ExfoCatalogItem[] {
@@ -138,7 +156,9 @@ function seedFromConcept(): ExfoCatalogItem[] {
     const brand = (p.metadata?.brand || p.vendor || "").toUpperCase();
     return brand.includes("EXFO") || /\bEXFO\b/i.test(p.name || "");
   });
-  return products.map((p) => productToItem(p, "concept"));
+  return products
+    .map((p) => productToItem(p, "concept"))
+    .filter((i) => !isExcludedExfoProduct(i.articul, i.name, i.url));
 }
 
 /** Prefer SSD; if brand already purged from SSD, keep current Concept EXFO. */
@@ -195,6 +215,8 @@ function isExforusProductUrl(url: string): boolean {
   if (parts[0] !== "product") return false;
   if (parts.length < 4) return false;
   if (/compare|index\.php|filter|sort|apply/i.test(url)) return false;
+  // Series / family landings are not buyable SKUs.
+  if (/-(?:series|seriya)(?:\/|$)|\/(?:exfo-)?seriya[-/]/i.test(url)) return false;
   return true;
 }
 
@@ -229,6 +251,8 @@ function parseExforusProductPage(url: string, html: string): ExfoCatalogItem | n
   }
 
   const { articul, supplierSku } = resolveModelArticul(name, artHint);
+  const displayName = /exfo/i.test(name) ? name : `EXFO ${name}`;
+  if (isExcludedExfoProduct(articul, displayName, url)) return null;
 
   const descHtml =
     $("#desc").html() ||
@@ -242,34 +266,83 @@ function parseExforusProductPage(url: string, html: string): ExfoCatalogItem | n
     .trim()
     .slice(0, 4000);
 
-  const pictures: string[] = [];
-  $("img").each((_, el) => {
-    const src =
-      $(el).attr("data-src") ||
-      $(el).attr("data-lazy-src") ||
-      $(el).attr("src") ||
-      "";
-    if (!src || src.startsWith("data:")) return;
-    if (/logo|icon|favicon|sprite|svg|pixel|service_|nonmanufac|wrl7eqs9/i.test(src)) return;
-    if (!/\/upload\/iblock\//i.test(src)) return;
-    if (/\/\d{2}_\d{2}_\d+\//i.test(src) || /\/90_60_/i.test(src) || /\/50_50_/i.test(src)) return;
-    try {
-      pictures.push(new URL(src, url).toString());
-    } catch {
-      /* skip */
-    }
-  });
+  const pictures = collectExforusPictures($, url);
 
   return {
     articul,
-    name: /exfo/i.test(name) ? name : `EXFO ${name}`,
+    name: displayName,
     url,
     sectionTitle: "EXFO",
     description,
-    pictures: [...new Set(pictures)].slice(0, 8),
+    pictures,
     supplierSku,
     source: "exforus",
   };
+}
+
+/** Site-chrome placeholder repeated on every exforus.ru product page. */
+export function isExforusJunkPicture(src: string): boolean {
+  return /l7tv00efi27ks2tcoskskqrolnh2f986|\/iblock\/53f\b/i.test(src);
+}
+
+/**
+ * Real product shots live in gallery <a href="/upload/iblock/…"> and og:image.
+ * Lazy <img data-src> often points at resize_cache; a lone body <img> is site chrome.
+ */
+function collectExforusPictures($: cheerio.CheerioAPI, pageUrl: string): string[] {
+  const preferred = new Map<string, string>();
+  const rank = (candidate: string): number => {
+    if (/\/upload\/iblock\//i.test(candidate) && !/resize_cache/i.test(candidate)) return 3;
+    if (/\/(?:12\d{2}|9\d{2}|8\d{2}|7\d{2}|6\d{2}|5\d{2})_(?:12\d{2}|9\d{2}|8\d{2}|7\d{2}|6\d{2}|5\d{2})_[a-f0-9]+\//i.test(candidate)) {
+      return 2;
+    }
+    return 1;
+  };
+  const push = (raw?: string | null) => {
+    if (!raw || raw.startsWith("data:")) return;
+    if (isExforusJunkPicture(raw)) return;
+    if (/logo|icon|favicon|sprite|svg|pixel|service_|nonmanufac|wrl7eqs9|CAllcorp|CPriority/i.test(raw)) {
+      return;
+    }
+    if (/\/(?:50_50_|90_60_|\d{2}_\d{2}_)/i.test(raw) && !/\/\d{3}_\d{3}_/i.test(raw)) return;
+    if (
+      !/\/upload\/(?:resize_cache\/)?iblock\//i.test(raw) &&
+      !/\.(jpe?g|png|webp)(\?|$)/i.test(raw)
+    ) {
+      return;
+    }
+    try {
+      const abs = new URL(raw, pageUrl).toString();
+      const fileKey = (abs.match(/\/([^/?#]+)$/)?.[1] || abs).toLowerCase();
+      const prev = preferred.get(fileKey);
+      if (!prev || rank(abs) > rank(prev)) preferred.set(fileKey, abs);
+    } catch {
+      /* skip */
+    }
+  };
+
+  const galleryRoot =
+    ".catalog-detail__gallery, .detail-gallery-big, .product-detail-gallery, .product-item-detail-slider-container";
+  $(galleryRoot)
+    .find("a[href*='/upload/']")
+    .each((_, el) => push($(el).attr("href")));
+  $(galleryRoot)
+    .find("link[itemprop='image']")
+    .each((_, el) => push($(el).attr("href")));
+  $(galleryRoot)
+    .find("img")
+    .each((_, el) => {
+      push($(el).attr("data-src"));
+      push($(el).attr("data-big"));
+      push($(el).attr("src"));
+    });
+  push($('meta[property="og:image"]').attr("content"));
+
+  if (!preferred.size) {
+    $("a[href*='/upload/iblock/']").each((_, el) => push($(el).attr("href")));
+  }
+
+  return [...preferred.values()].slice(0, 8);
 }
 
 async function scrapeExforusExfo(): Promise<{ items: ExfoCatalogItem[]; warning?: string }> {
@@ -399,6 +472,7 @@ function parseCttProductPage(url: string, html: string): ExfoCatalogItem | null 
   }
 
   const { articul, supplierSku } = resolveModelArticul(name, supplierHint);
+  if (isExcludedExfoProduct(articul, name, url)) return null;
 
   const description =
     $(".product-item-detail-tab-content, .detail_text, [itemprop='description']")
@@ -561,22 +635,23 @@ function mergeItems(groups: ExfoCatalogItem[][]): ExfoCatalogItem[] {
       const preferNext = SOURCE_RANK[item.source] >= SOURCE_RANK[prev.source];
       const better = preferNext ? item : prev;
       const other = preferNext ? prev : item;
+      const betterPics = (better.pictures || []).filter((p) => !isExforusJunkPicture(p));
+      const otherPics = (other.pictures || []).filter((p) => !isExforusJunkPicture(p));
       map.set(key, {
         articul: better.articul || other.articul,
         name: better.name || other.name,
         url: pickPreferredUrl(prev.url, item.url, prev.source, item.source),
         description: better.description || other.description || "",
-        pictures:
-          better.pictures && better.pictures.length
-            ? better.pictures
-            : other.pictures || [],
+        pictures: betterPics.length ? betterPics : otherPics,
         supplierSku: better.supplierSku || other.supplierSku,
         sectionTitle: better.sectionTitle || other.sectionTitle || "EXFO",
         source: prev.source === item.source ? item.source : "merged",
       });
     }
   }
-  return [...map.values()].sort((a, b) => a.name.localeCompare(b.name, "ru"));
+  return [...map.values()]
+    .filter((item) => !isExcludedExfoProduct(item.articul, item.name, item.url))
+    .sort((a, b) => a.name.localeCompare(b.name, "ru"));
 }
 
 export function readExfoCatalogCache(): ExfoCatalogCache | null {
