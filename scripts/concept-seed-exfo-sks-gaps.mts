@@ -61,7 +61,7 @@ const GAPS: GapSpec[] = [
   },
   {
     articul: "EX10",
-    sectionId: 678,
+    sectionId: 677,
     name: "Тестер Ethernet EXFO EX10",
     enUrl: "https://www.exfo.com/en/products/field-network-testing/ethernet-testing/ex10/",
     chars: [
@@ -79,7 +79,7 @@ const GAPS: GapSpec[] = [
   },
   {
     articul: "MAX-840",
-    sectionId: 678,
+    sectionId: 677,
     name: "Тестер Ethernet EXFO MaxTester 840",
     enUrl: "https://www.exfo.com/en/products/field-network-testing/ethernet-testing/max-840/",
     chars: [
@@ -93,7 +93,7 @@ const GAPS: GapSpec[] = [
   },
   {
     articul: "MAX-880",
-    sectionId: 678,
+    sectionId: 677,
     name: "Тестер Ethernet EXFO MaxTester 880",
     enUrl:
       "https://www.exfo.com/en/products/field-network-testing/high-speed-product-selector/max-880/",
@@ -108,7 +108,7 @@ const GAPS: GapSpec[] = [
   },
   {
     articul: "MAX-890",
-    sectionId: 678,
+    sectionId: 677,
     name: "Тестер Ethernet EXFO MaxTester 890",
     enUrl:
       "https://www.exfo.com/en/products/field-network-testing/high-speed-product-selector/max-890/",

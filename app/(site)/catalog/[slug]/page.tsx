@@ -71,9 +71,19 @@ function hasNonCanonicalQuery(params: Record<string, string | string[] | undefin
   return false;
 }
 
+/** Retired catalog slugs → current section external_id. */
+const CATALOG_SLUG_REDIRECTS: Record<string, string> = {
+  analizatory_gigabit_ethernet: "analizatory_ethernet_setey",
+  analizatory_10g_ethernet: "analizatory_ethernet_setey",
+};
+
 export async function generateMetadata({ params, searchParams }: CategoryPageProps): Promise<Metadata> {
   const { slug } = await params;
   const query = await searchParams;
+  const slugRedirect = CATALOG_SLUG_REDIRECTS[slug];
+  if (slugRedirect) {
+    return { alternates: { canonical: `/catalog/${slugRedirect}` } };
+  }
   const category = getCategoryBySlug(slug);
 
   if (!category) {
@@ -153,6 +163,9 @@ const PAGE_SIZE = 24;
 export default async function CategoryPage({ params, searchParams }: CategoryPageProps) {
   const { slug } = await params;
   const query = await searchParams;
+
+  const slugRedirect = CATALOG_SLUG_REDIRECTS[slug];
+  if (slugRedirect) redirect(`/catalog/${slugRedirect}`);
 
   const category = getCategoryBySlug(slug);
   if (!category) notFound();

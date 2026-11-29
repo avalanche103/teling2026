@@ -22,10 +22,8 @@ const SECTION_FILTERS: Record<number, string[]> = {
   675: ["brand", "price", "char:Комплектация"],
   // ADSL
   676: ["brand", "price", "char:Вид", "char:Стандарт"],
-  // Gigabit Ethernet
+  // Анализаторы Ethernet-сетей (Gigabit + 10G)
   677: ["brand", "price", "char:Комплектация"],
-  // 10G Ethernet
-  678: ["brand", "price", "char:Комплектация"],
   // RF / АФУ
   680: ["brand", "price", "char:Вид оборудования", "char:Диапазон частот"],
 };
@@ -112,7 +110,7 @@ for (const p of products as ProductRaw[]) {
     const std = adslStandard(name, art);
     if (std) chars = upsertChar(chars, "Стандарт", std);
     touched = true;
-  } else if (p.section_id === 677 || p.section_id === 678) {
+  } else if (p.section_id === 677) {
     const kit = kitLabel(name, art);
     if (kit) {
       chars = upsertChar(chars, "Комплектация", kit);

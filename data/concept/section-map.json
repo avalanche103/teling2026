@@ -35,13 +35,17 @@
     "action": "existing",
     "sectionId": 675
   },
+  "Анализаторы Ethernet-сетей": {
+    "action": "existing",
+    "sectionId": 677
+  },
   "Анализаторы Gigabit Ethernet": {
     "action": "existing",
     "sectionId": 677
   },
   "Анализаторы 10G Ethernet": {
     "action": "existing",
-    "sectionId": 678
+    "sectionId": 677
   },
   "Модули SFP": {
     "action": "existing",

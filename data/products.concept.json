@@ -5390,8 +5390,8 @@
     "sku": "920000-00068",
     "supplier": "concept",
     "visible": true,
-    "section_id": 490,
-    "section_name": "Тестеры оптические",
+    "section_id": 497,
+    "section_name": "Волоконно-оптические телефоны",
     "price": 5106,
     "calculated_price": 5106,
     "price_override": null,
@@ -5402,11 +5402,11 @@
     "vendor": "KIWI",
     "metadata": {
       "articul": "KIWI-4700",
-      "type": "Тестеры оптические",
+      "type": "Волоконно-оптические телефоны",
       "url": "https://www.kiwitest.ru/product/izmeritelnoe-oborudovanie/volokonno-opticheskie-telefony/kiwi_4700_opticheskiy_telefon_komplekt_1310_1550_do_110km/",
       "price_section": "Оптическое измерительное оборудование",
       "sections": [
-        490
+        497
       ],
       "brand": "KIWI",
       "unit": "шт",
@@ -23171,7 +23171,7 @@
     "supplier": "concept",
     "visible": true,
     "section_id": 677,
-    "section_name": "Анализаторы Gigabit Ethernet",
+    "section_name": "Анализаторы Ethernet-сетей",
     "price": 23532,
     "calculated_price": 23532,
     "price_override": null,
@@ -23182,7 +23182,7 @@
     "vendor": "KIWI",
     "metadata": {
       "articul": "KIWI-3130 KIT 1",
-      "type": "Анализаторы Gigabit Ethernet",
+      "type": "Анализаторы Ethernet-сетей",
       "url": "https://www.kiwitest.ru/product/izmeritelnoe-oborudovanie/analizator-protokolov-gigabit-ethernet/kompaktnyy_analizator_protokolov_kiwi_3130/",
       "price_section": "Анализаторы Gigabit Ethernet",
       "sections": [
@@ -23291,7 +23291,7 @@
     "supplier": "concept",
     "visible": true,
     "section_id": 677,
-    "section_name": "Анализаторы Gigabit Ethernet",
+    "section_name": "Анализаторы Ethernet-сетей",
     "price": 32778,
     "calculated_price": 32778,
     "price_override": null,
@@ -23302,7 +23302,7 @@
     "vendor": "KIWI",
     "metadata": {
       "articul": "KIWI-3130 KIT 2",
-      "type": "Анализаторы Gigabit Ethernet",
+      "type": "Анализаторы Ethernet-сетей",
       "url": "https://www.kiwitest.ru/product/izmeritelnoe-oborudovanie/analizator-protokolov-gigabit-ethernet/kompaktnyy_analizator_protokolov_kiwi_3130/",
       "price_section": "Анализаторы Gigabit Ethernet",
       "sections": [
@@ -23410,8 +23410,8 @@
     "sku": "920000-00009",
     "supplier": "concept",
     "visible": true,
-    "section_id": 678,
-    "section_name": "Анализаторы 10G Ethernet",
+    "section_id": 677,
+    "section_name": "Анализаторы Ethernet-сетей",
     "price": 47472,
     "calculated_price": 47472,
     "price_override": null,
@@ -23422,11 +23422,11 @@
     "vendor": "KIWI",
     "metadata": {
       "articul": "KIWI-3140 KIT 1",
-      "type": "Анализаторы 10G Ethernet",
+      "type": "Анализаторы Ethernet-сетей",
       "url": "https://www.kiwitech-shop.ru/catalog/oborudovanie_dlya_telekommunikatsionnykh_setey/analizatory_setevykh_protokolov/48591/",
       "price_section": "Анализаторы 10G Ethernet",
       "sections": [
-        678
+        677
       ],
       "brand": "KIWI",
       "unit": "шт",
@@ -23515,8 +23515,8 @@
     "sku": "920000-00010",
     "supplier": "concept",
     "visible": true,
-    "section_id": 678,
-    "section_name": "Анализаторы 10G Ethernet",
+    "section_id": 677,
+    "section_name": "Анализаторы Ethernet-сетей",
     "price": 60000,
     "calculated_price": 60000,
     "price_override": null,
@@ -23527,11 +23527,11 @@
     "vendor": "KIWI",
     "metadata": {
       "articul": "KIWI-3140 KIT 2",
-      "type": "Анализаторы 10G Ethernet",
+      "type": "Анализаторы Ethernet-сетей",
       "url": "https://www.kiwitech-shop.ru/catalog/oborudovanie_dlya_telekommunikatsionnykh_setey/analizatory_setevykh_protokolov/48592/",
       "price_section": "Анализаторы 10G Ethernet",
       "sections": [
-        678
+        677
       ],
       "brand": "KIWI",
       "unit": "шт",
@@ -25406,7 +25406,7 @@
     "supplier": "concept",
     "visible": true,
     "section_id": 677,
-    "section_name": "Анализаторы Gigabit Ethernet",
+    "section_name": "Анализаторы Ethernet-сетей",
     "price": 0,
     "calculated_price": 0,
     "price_override": null,
@@ -25417,7 +25417,7 @@
     "vendor": "EXFO",
     "metadata": {
       "articul": "EX1",
-      "type": "Анализаторы Gigabit Ethernet",
+      "type": "Анализаторы Ethernet-сетей",
       "url": "https://www.exfo.com/en/products/field-network-testing/ethernet-testing/ex1/",
       "price_section": "EXFO",
       "sections": [
@@ -25495,8 +25495,8 @@
     "sku": "920000-00292",
     "supplier": "concept",
     "visible": true,
-    "section_id": 678,
-    "section_name": "Анализаторы 10G Ethernet",
+    "section_id": 677,
+    "section_name": "Анализаторы Ethernet-сетей",
     "price": 0,
     "calculated_price": 0,
     "price_override": null,
@@ -25507,11 +25507,11 @@
     "vendor": "EXFO",
     "metadata": {
       "articul": "EX10",
-      "type": "Анализаторы 10G Ethernet",
+      "type": "Анализаторы Ethernet-сетей",
       "url": "https://www.exfo.com/en/products/field-network-testing/ethernet-testing/ex10/",
       "price_section": "EXFO",
       "sections": [
-        678
+        677
       ],
       "brand": "EXFO",
       "unit": "шт",
@@ -25577,8 +25577,8 @@
     "sku": "920000-00293",
     "supplier": "concept",
     "visible": true,
-    "section_id": 678,
-    "section_name": "Анализаторы 10G Ethernet",
+    "section_id": 677,
+    "section_name": "Анализаторы Ethernet-сетей",
     "price": 0,
     "calculated_price": 0,
     "price_override": null,
@@ -25589,11 +25589,11 @@
     "vendor": "EXFO",
     "metadata": {
       "articul": "MAX-840",
-      "type": "Анализаторы 10G Ethernet",
+      "type": "Анализаторы Ethernet-сетей",
       "url": "https://www.exfo.com/en/products/field-network-testing/ethernet-testing/max-840/",
       "price_section": "EXFO",
       "sections": [
-        678
+        677
       ],
       "brand": "EXFO",
       "unit": "шт",
@@ -25659,8 +25659,8 @@
     "sku": "920000-00294",
     "supplier": "concept",
     "visible": true,
-    "section_id": 678,
-    "section_name": "Анализаторы 10G Ethernet",
+    "section_id": 677,
+    "section_name": "Анализаторы Ethernet-сетей",
     "price": 0,
     "calculated_price": 0,
     "price_override": null,
@@ -25671,11 +25671,11 @@
     "vendor": "EXFO",
     "metadata": {
       "articul": "MAX-880",
-      "type": "Анализаторы 10G Ethernet",
+      "type": "Анализаторы Ethernet-сетей",
       "url": "https://www.exfo.com/en/products/field-network-testing/high-speed-product-selector/max-880/",
       "price_section": "EXFO",
       "sections": [
-        678
+        677
       ],
       "brand": "EXFO",
       "unit": "шт",
@@ -25741,8 +25741,8 @@
     "sku": "920000-00295",
     "supplier": "concept",
     "visible": true,
-    "section_id": 678,
-    "section_name": "Анализаторы 10G Ethernet",
+    "section_id": 677,
+    "section_name": "Анализаторы Ethernet-сетей",
     "price": 0,
     "calculated_price": 0,
     "price_override": null,
@@ -25753,11 +25753,11 @@
     "vendor": "EXFO",
     "metadata": {
       "articul": "MAX-890",
-      "type": "Анализаторы 10G Ethernet",
+      "type": "Анализаторы Ethernet-сетей",
       "url": "https://www.exfo.com/en/products/field-network-testing/high-speed-product-selector/max-890/",
       "price_section": "EXFO",
       "sections": [
-        678
+        677
       ],
       "brand": "EXFO",
       "unit": "шт",

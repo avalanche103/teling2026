@@ -4429,36 +4429,14 @@
   },
   {
     "id": 677,
-    "name": "Анализаторы Gigabit Ethernet",
+    "name": "Анализаторы Ethernet-сетей",
     "parent": 682,
-    "external_id": "analizatory_gigabit_ethernet",
+    "external_id": "analizatory_ethernet_setey",
     "metadata": {
       "id": 677,
-      "name": "Анализаторы Gigabit Ethernet",
+      "name": "Анализаторы Ethernet-сетей",
       "sort": 500,
-      "code": "analizatory_gigabit_ethernet",
-      "url": "",
-      "level": 3,
-      "parent_id": 682,
-      "picture": "",
-      "selected_filters": [
-        "brand",
-        "price",
-        "char:Комплектация"
-      ],
-      "source": "concept"
-    }
-  },
-  {
-    "id": 678,
-    "name": "Анализаторы 10G Ethernet",
-    "parent": 682,
-    "external_id": "analizatory_10g_ethernet",
-    "metadata": {
-      "id": 678,
-      "name": "Анализаторы 10G Ethernet",
-      "sort": 500,
-      "code": "analizatory_10g_ethernet",
+      "code": "analizatory_ethernet_setey",
       "url": "",
       "level": 3,
       "parent_id": 682,

@@ -103,6 +103,10 @@ export function defaultSectionIdForKiwiTitle(title: string): number | null {
   if (/рефлектометр/.test(t)) return 489;
   if (/сварк/.test(t)) return 487;
   if (/скалыв|лезви/.test(t)) return 488;
+  if (/ethernet|гигабит.*ethernet|10g\s*ethernet/.test(t) && /анализатор|тестер/.test(t)) {
+    return 677;
+  }
+  if (/телефон/.test(t) && /оптич|волок/.test(t)) return 497;
   if (/инструмент.*монтаж|монтаж.*волс/.test(t)) return 485;
   if (/аксессуар|расходн/.test(t)) return 486;
   if (/тестер|измерительн.*оптич|оптическ.*измерит/.test(t)) return 490;
@@ -145,8 +149,10 @@ export function refineSectionId(
   // Copper / DSL / Ethernet / RF instruments: never spill into optical tester leaves.
   if (/adsl|vdsl|kiwi-211/.test(combined)) return 676;
   if (/\be1\b|kiwi-1130/.test(combined)) return 675;
-  if (/10g\s*ethernet|kiwi-3140/.test(combined)) return 678;
-  if (/gigabit\s*ethernet|kiwi-3130/.test(combined)) return 677;
+  // Unified Ethernet analyzers leaf (was Gigabit 677 + 10G 678).
+  if (/10g\s*ethernet|gigabit\s*ethernet|kiwi-3140|kiwi-3130|анализатор.*ethernet|ethernet.*анализатор/.test(combined)) {
+    return 677;
+  }
   if (/радиочастот|афу|kiwi-9100/.test(combined)) return 680;
 
   if (/рефлектометр|otdr|kiwi-7[2-4]/.test(blob)) return 489;
@@ -173,6 +179,11 @@ export function refineSectionId(
   // Avoid \\b — JS word boundaries break on Cyrillic.
   if (/опци/.test(blob)) {
     return mappedSectionId;
+  }
+
+  // Fiber talk sets / optical phones (before broad optical-tester mapping).
+  if (/оптическ\w*\s+телефон|talk\s*set|переговорн|kiwi-47/.test(blob)) {
+    return 497;
   }
 
   // Optical instrument leaves — class before bare «VFL» substring.
