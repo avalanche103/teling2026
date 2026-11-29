@@ -3,6 +3,12 @@ export interface ProductModificationRow {
   description: string;
   /** Optional pre-split lines for port/config text. */
   lines: string[];
+  /** Linked catalog SKU (priced sibling). */
+  sku?: string;
+  /** Numeric price when known (BYN). */
+  price?: number | null;
+  /** Preformatted price label (e.g. «23532,00 Br» or «По запросу»). */
+  priceLabel?: string;
 }
 
 function decodeBasicEntities(input: string): string {
@@ -28,6 +34,32 @@ function cellText(raw: string): string {
     .trim();
 }
 
+function extractSkuFromCell(raw: string): string | undefined {
+  const href = String(raw || "").match(
+    /href=["']\/product\/([^"'?#]+)["']/i,
+  );
+  if (href?.[1]) return decodeURIComponent(href[1]);
+  const data = String(raw || "").match(/data-sku=["']([^"']+)["']/i);
+  if (data?.[1]) return data[1].trim();
+  return undefined;
+}
+
+function parsePriceCell(raw: string): { price?: number | null; priceLabel?: string } {
+  const text = cellText(raw);
+  if (!text) return {};
+  if (/по\s*запросу/i.test(text)) return { price: null, priceLabel: "По запросу" };
+  const num = Number(
+    text
+      .replace(/\s+/g, "")
+      .replace(/[^\d,.-]/g, "")
+      .replace(",", "."),
+  );
+  if (Number.isFinite(num) && num > 0) {
+    return { price: num, priceLabel: text };
+  }
+  return { priceLabel: text };
+}
+
 /** Split «Порт 1: … Порт 2: …» into readable lines. */
 export function splitModificationDescription(text: string): string[] {
   const clean = String(text || "").replace(/\s+/g, " ").trim();
@@ -41,7 +73,8 @@ export function splitModificationDescription(text: string): string[] {
 
 /**
  * Parse a raw supplier «Доступные модификации» table into rows.
- * Skips header row when it looks like Модель / Описание.
+ * Supports 2-col (model/desc) and 3-col (model/desc/price) layouts.
+ * Skips header row when it looks like Модель / Описание [/ Цена].
  */
 export function parseModificationsTable(tableHtml: string): ProductModificationRow[] {
   const html = String(tableHtml || "").trim();
@@ -51,18 +84,37 @@ export function parseModificationsTable(tableHtml: string): ProductModificationR
   const trRe = /<tr[\s\S]*?<\/tr>/gi;
   let trMatch: RegExpExecArray | null;
   while ((trMatch = trRe.exec(html))) {
-    const cells = [...trMatch[0].matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi)].map((m) =>
-      cellText(m[1] || ""),
+    const rawCells = [...trMatch[0].matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi)].map(
+      (m) => m[1] || "",
     );
-    if (cells.length < 2) continue;
-    const model = cells[0]!;
-    const description = cells.slice(1).join(" ").trim();
+    if (rawCells.length < 2) continue;
+
+    const model = cellText(rawCells[0] || "");
+    const sku = extractSkuFromCell(rawCells[0] || "");
+    let description = "";
+    let priceInfo: { price?: number | null; priceLabel?: string } = {};
+
+    if (rawCells.length >= 3) {
+      description = cellText(rawCells[1] || "");
+      priceInfo = parsePriceCell(rawCells[2] || "");
+      // Header: Модель | … | Цена
+      if (/^модель$/i.test(model) && /^цена$/i.test(cellText(rawCells[2] || ""))) {
+        continue;
+      }
+    } else {
+      description = cellText(rawCells[1] || "");
+      if (/^модель$/i.test(model) && /^описание|комплектация/i.test(description)) {
+        continue;
+      }
+    }
+
     if (!model || !description) continue;
-    if (/^модель$/i.test(model) && /^описание$/i.test(description)) continue;
     rows.push({
       model,
       description,
       lines: splitModificationDescription(description),
+      ...(sku ? { sku } : {}),
+      ...priceInfo,
     });
   }
   return rows;
@@ -96,4 +148,15 @@ export function splitProductDescription(html: string): {
   }
 
   return { bodyHtml: raw, modificationsHtml: null, modifications: [] };
+}
+
+/** Strip existing modifications block so a fresh table can be appended. */
+export function stripModificationsBlock(html: string): string {
+  return String(html || "")
+    .replace(
+      /(?:<p>\s*(?:<strong>\s*)?Доступные модификации(?:\s*<\/strong>)?\s*<\/p>\s*)+(?:<table[\s\S]*?<\/table>)/gi,
+      "",
+    )
+    .replace(/(?:<p>\s*<\/p>\s*)+$/g, "")
+    .trim();
 }

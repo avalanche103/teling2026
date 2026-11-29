@@ -30,7 +30,37 @@ function isNetworkTestPriceSection(title: string): boolean {
   );
 }
 
-/** True when KIWI SKU is a spare (adapter / battery / bag), not a complete instrument. */
+/**
+ * Weld-family consumables / ZIP (electrodes, batteries, power cords/PSU) — not full splicers/kits.
+ * Shared by Concept refine and SSD reclassify.
+ */
+export function isWeldFamilySpare(articul: string, name: string): boolean {
+  const blob = `${articul} ${name}`.toLowerCase().replace(/\s+/g, " ");
+  // Full splicers / kits that only mention electrodes or batteries in the BOM.
+  if (
+    /сварочн\w*\s*аппарат|аппарат\s*сварочн|fusion\s*splicer/.test(blob) ||
+    /\bkit\s*[ac]\b|\bkit\s*[a-z0-9]*\b.*скалыв|комплект\s+со\s+скалыв/.test(blob)
+  ) {
+    return false;
+  }
+  // Electrodes (KIWI-620x before cleaver 62xx).
+  if (/электрод|elct|kiwi-620[0-9]|er-10|s969|ffe-6|\bei-2[34]\b/.test(blob)) {
+    return true;
+  }
+  // Batteries for splicers.
+  if (/батаре|аккумулятор|btr-|bu-11|s943/.test(blob)) return true;
+  // Power cords / mains adapters for splicers (not fiber connector adapters).
+  if (
+    /шнур\s*питан|кабель\s*питан|адаптер\s*сетев|блок\s*питан|адаптер\s*питан|dcc-|adc-18/.test(
+      blob,
+    )
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/** True when KIWI SKU is a spare (adapter / battery / bag / PSU), not a complete instrument. */
 export function isKiwiInstrumentSpare(articul: string, name: string): boolean {
   const art = String(articul || "")
     .toLowerCase()
@@ -42,8 +72,17 @@ export function isKiwiInstrumentSpare(articul: string, name: string): boolean {
     return false;
   }
 
+  if (isWeldFamilySpare(articul, name)) return true;
+
   // Avoid JS \\b — it does not treat Cyrillic as word chars.
   if (/батаре|аккумулятор|сумка|чехол|-bag|_bag|-btr/.test(blob)) {
+    return true;
+  }
+  // Power supplies / chargers for instruments (not connector adapters).
+  if (
+    /-adc\b|_adc\b/.test(art) ||
+    /блок\s*питан|адаптер\s*питан|зарядн\w*\s*устрой|источник\s*питан/.test(blob)
+  ) {
     return true;
   }
   if (/сменн\w*\s+адаптер/.test(blob)) return true;
@@ -68,11 +107,19 @@ export function defaultSectionIdForKiwiTitle(title: string): number | null {
   if (/аксессуар|расходн/.test(t)) return 486;
   if (/тестер|измерительн.*оптич|оптическ.*измерит/.test(t)) return 490;
   if (/мощност/.test(t)) return 491;
+  // VFL / FID before bare «источник» (title «Источники видимого…»).
+  // Prefer .* over \\w — JS \\w does not match Cyrillic letters.
+  if (/видимого|\bvfl\b|детектор.*поврежд/.test(t)) return 493;
+  if (/идентификатор|активн.*волок|детектор.*активн/.test(t)) return 495;
   if (/источник/.test(t)) return 492;
   if (/микроскоп/.test(t)) return 496;
   if (/аттенюатор/.test(t)) return 494;
-  if (/детектор|идентификатор|vfl|видимого/.test(t)) return 493;
   return null;
+}
+
+/** Product-only blob (exclude price-list title — «сварки и аксессуары» false-positives). */
+function productBlob(articul: string, name: string): string {
+  return `${articul} ${name}`.toLowerCase().replace(/\s+/g, " ");
 }
 
 /** Refine leaf section from product name/articul when category is broad. */
@@ -82,7 +129,9 @@ export function refineSectionId(
   name: string,
   mappedSectionId: number | null,
 ): number | null {
-  const blob = `${sectionTitle} ${articul} ${name}`.toLowerCase();
+  const titleBlob = String(sectionTitle || "").toLowerCase();
+  const blob = productBlob(articul, name);
+  const combined = `${titleBlob} ${blob}`.trim();
 
   // If the price-list section itself is a network-test leaf, keep mapped section
   // (unless the SKU is clearly a battery/bag/adapter spare).
@@ -94,24 +143,77 @@ export function refineSectionId(
   }
 
   // Copper / DSL / Ethernet / RF instruments: never spill into optical tester leaves.
-  if (/adsl|vdsl|kiwi-211/.test(blob)) return 676;
-  if (/\be1\b|kiwi-1130/.test(blob)) return 675;
-  if (/10g\s*ethernet|kiwi-3140/.test(blob)) return 678;
-  if (/gigabit\s*ethernet|kiwi-3130/.test(blob)) return 677;
-  if (/радиочастот|афу|kiwi-9100/.test(blob)) return 680;
+  if (/adsl|vdsl|kiwi-211/.test(combined)) return 676;
+  if (/\be1\b|kiwi-1130/.test(combined)) return 675;
+  if (/10g\s*ethernet|kiwi-3140/.test(combined)) return 678;
+  if (/gigabit\s*ethernet|kiwi-3130/.test(combined)) return 677;
+  if (/радиочастот|афу|kiwi-9100/.test(combined)) return 680;
 
   if (/рефлектометр|otdr|kiwi-7[2-4]/.test(blob)) return 489;
-  if (/сварк|kiwi-61|kiwi-64|kiwi-65|электрод/.test(blob)) return 487;
+
+  // Weld family: order matters — spares, then cleavers/blades, then splicers.
+  // Do NOT match welders from price-title «сварк» alone (that bucket mixes accessories).
+  // Electrodes are KIWI-620x; must run before kiwi-62* cleaver series.
+  if (isWeldFamilySpare(articul, name)) return INSTRUMENT_SPARES_SECTION_ID;
   if (/скалыв|лезви|kiwi-62|kiwi-63/.test(blob)) return 488;
+  if (
+    /сварочн\w*\s*аппарат|kiwi-61[0-9]{2}(?!-[a-z0-9])|kiwi-64[0-9]{2}|kiwi-65[0-9]{2}/.test(
+      blob,
+    ) ||
+    (/kiwi-61|kiwi-64|kiwi-65/.test(blob) &&
+      !/-btr|-adc|-bag|_bag|электрод|скалыв|лезви/.test(blob))
+  ) {
+    return 487;
+  }
+
   if (/микроскоп|fip|видеоскоп/.test(blob)) return 496;
   if (/аттенюатор/.test(blob)) return 494;
-  if (/идентификатор|детектор.*волок|fid-|fls-241/.test(blob)) return 495;
-  if (/vfl|видимого|kiwi-41|fsl/.test(blob)) return 493;
-  if (/измеритель.*мощн|power.?meter|opm|px-?\d|kiwi-45\d0/.test(blob)) return 491;
-  if (/источник.*излуч|light.?source|ols|kiwi-44\d0/.test(blob) && !/тестер/.test(blob)) {
+
+  // Standalone options stay on mapped leaf; reclassify script hides them from catalog.
+  // Avoid \\b — JS word boundaries break on Cyrillic.
+  if (/опци/.test(blob)) {
+    return mappedSectionId;
+  }
+
+  // Optical instrument leaves — class before bare «VFL» substring.
+  // 1) FID (active fiber). Damage detectors are VFL, not FID.
+  // FID first (4602 may mention «детектор повреждений» as a built-in option).
+  if (
+    /идентификатор|активн.*волок|детектор.*активн|fid-|fls-241|kiwi-46/.test(blob) &&
+    !/kiwi-41/.test(blob)
+  ) {
+    return 495;
+  }
+  // 2) Pure VFL / damage detectors (410x) — before OPM/tester that mention VFL.
+  if (
+    /детектор.*поврежд|kiwi-41/.test(blob) ||
+    (/vfl|видимого|fsl/.test(blob) &&
+      !/измеритель|мощност|тестер|opm|olts|источник|kiwi-42|kiwi-43|kiwi-44|kiwi-45/.test(
+        blob,
+      ))
+  ) {
+    return 493;
+  }
+  // 3) OPM (incl. models with built-in VFL: 435x).
+  if (
+    /измеритель.*мощн|power.?meter|\bopm\b|px-?\d|kiwi-43|kiwi-435|kiwi-45[01]0/.test(
+      blob,
+    ) &&
+    !/тестер|olts|kiwi-44|kiwi-445/.test(blob)
+  ) {
+    return 491;
+  }
+  // 4) OLS light sources («источник сигнала/излучения», 420x–422x).
+  if (
+    /источник.*(излуч|сигнал)|light.?source|\bols\b|kiwi-42/.test(blob) &&
+    !/тестер|olts/.test(blob)
+  ) {
     return 492;
   }
-  if (/тестер|olts|kiwi-44|kiwi-45|max-9/.test(blob)) return 490;
+  // 5) Optical testers / OLTS / PON testers (incl. +VFL variants).
+  if (/тестер|olts|kiwi-44|kiwi-445|kiwi-451|pon\s*тестер|max-9/.test(blob)) {
+    return 490;
+  }
   if (/\bsfp\+?|трансив|модул.*sfp/.test(blob)) return 517;
   if (/инструмент|стриппер|kit-std|kit-ftth|kit-cln/.test(blob)) return 485;
   return mappedSectionId;

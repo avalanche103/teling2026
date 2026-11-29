@@ -193,21 +193,33 @@ export default async function ProductPage({ params }: ProductPageProps) {
       .flatMap((g) => g.items || [])
       .find((i) => /^вид оборудования$/i.test(i.name || ""))
       ?.value || "";
+  const isExfoVendor =
+    /EXFO/i.test(product.vendor || "") || /\bEXFO\b/i.test(product.name);
   const isPlatformCard =
     /^платформа$/i.test(equipmentKind) || isExfoModularPlatform("", product.name);
+  // Compatible platforms/modules only for EXFO modular (KIWI uses mods / related instead).
+  const isExfoModularCard =
+    isExfoVendor &&
+    (isPlatformCard ||
+      /^модул/i.test(equipmentKind) ||
+      modularKind(product.name, "") !== "Прочее");
 
-  const compatibleRows = relatedProducts.map((item) => {
-    const modelMatch = item.name.match(
-      /\b((?:FTBx?|LTB)-[A-Za-z0-9-]+|OSICS|CTP10)\b/i,
-    );
-    const model = modelMatch
-      ? formatExfoModularModelLabel(modelMatch[1]!.toUpperCase().replace(/^FTBX/i, "FTBX"))
-      : item.name.replace(/^EXFO\s+/i, "").slice(0, 40);
-    const kind =
-      modularKind(item.name, modelMatch?.[1] || "") ||
-      (isPlatformCard ? "Модуль" : "Платформа");
-    return { sku: item.sku, model, kind };
-  });
+  const compatibleRows = isExfoModularCard
+    ? relatedProducts.map((item) => {
+        const modelMatch = item.name.match(
+          /\b((?:FTBx?|LTB)-[A-Za-z0-9-]+|OSICS|CTP10)\b/i,
+        );
+        const model = modelMatch
+          ? formatExfoModularModelLabel(
+              modelMatch[1]!.toUpperCase().replace(/^FTBX/i, "FTBX"),
+            )
+          : item.name.replace(/^EXFO\s+/i, "").slice(0, 40);
+        const kind =
+          modularKind(item.name, modelMatch?.[1] || "") ||
+          (isPlatformCard ? "Модуль" : "Платформа");
+        return { sku: item.sku, model, kind };
+      })
+    : [];
   const hasCompatible = compatibleRows.length > 0;
   const compatibleTitle = isPlatformCard
     ? "Совместимые модули"
