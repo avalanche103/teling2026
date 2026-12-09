@@ -24,6 +24,8 @@ interface Props {
   categorySlug?: string;
   /** Exact brand name → `/catalog/{slug}/{landing}` for Tier SEO pages. */
   brandSeoHrefs?: Record<string, string>;
+  /** Char facet titles expanded by default (others stay collapsed, not hidden). */
+  defaultOpenChars?: string[];
 }
 
 export function CategoryFilters({
@@ -35,14 +37,21 @@ export function CategoryFilters({
   viewAll = false,
   categorySlug,
   brandSeoHrefs = {},
+  defaultOpenChars = [],
 }: Props) {
   const router = useRouter();
   const pathname = usePathname();
 
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [openGroups, setOpenGroups] = useState<Set<string>>(
-    () => new Set(["brand", ...facets.chars.slice(0, 2).map((c) => c.name)])
-  );
+  const [openGroups, setOpenGroups] = useState<Set<string>>(() => {
+    const preferred = defaultOpenChars.filter((name) =>
+      facets.chars.some((c) => c.name === name),
+    );
+    const fallback = preferred.length
+      ? preferred
+      : facets.chars.slice(0, 2).map((c) => c.name);
+    return new Set(["brand", ...fallback]);
+  });
   const [priceMinInput, setPriceMinInput] = useState(
     active.priceMin !== null ? String(active.priceMin) : ""
   );

@@ -32,6 +32,7 @@ export function AdminMobileNav({ user }: { user: AdminNavUser }) {
           { href: "/admin/catalog", label: "Каталог" },
           { href: "/admin/products", label: "Товары" },
           { href: "/admin/content", label: "Контент" },
+          { href: "/admin/news", label: "Новости" },
           { href: "/ssd", label: "SSD база" },
           { href: "/admin/microinform", label: "Микроинформ" },
           { href: "/admin/concept", label: "Концепт" },

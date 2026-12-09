@@ -15,7 +15,12 @@ import {
   getCategoryAncestors,
   getCategoryBySlug,
   getSectionFacets,
+  applyExcludedFacetKeys,
+  applyExcludedFilterKeysToActive,
+  getSectionDefaultOpenCharFilters,
+  getSectionExcludedFilters,
   getSectionSelectedFilters,
+  orderCharFacetsPreferredFirst,
   getSectionProducts,
 } from "@/lib/data";
 import {
@@ -83,11 +88,22 @@ function applySelectedFacetKeys(
 ): SectionFacets {
   if (selectedKeys === null) return facets;
   const selectedSet = new Set(selectedKeys);
+  const charOrder = selectedKeys
+    .filter((k) => k.startsWith("char:"))
+    .map((k) => k.slice("char:".length));
+  const orderIndex = new Map(charOrder.map((name, i) => [name, i]));
+  const chars = facets.chars
+    .filter((facet) => selectedSet.has(`char:${facet.name}`))
+    .sort((a, b) => {
+      const ai = orderIndex.get(a.name) ?? Number.MAX_SAFE_INTEGER;
+      const bi = orderIndex.get(b.name) ?? Number.MAX_SAFE_INTEGER;
+      return ai - bi;
+    });
   return {
     brands: selectedSet.has("brand") ? facets.brands : [],
     priceMin: selectedSet.has("price") ? facets.priceMin : 0,
     priceMax: selectedSet.has("price") ? facets.priceMax : 0,
-    chars: facets.chars.filter((facet) => selectedSet.has(`char:${facet.name}`)),
+    chars,
   };
 }
 
@@ -175,18 +191,26 @@ export default async function SeoLandingPage({
   };
 
   const selectedFilterKeys = getSectionSelectedFilters(category.id);
-  const effectiveFilters = applySelectedFilterKeysToActive(
-    mergedActive,
-    selectedFilterKeys
+  const excludedFilterKeys = getSectionExcludedFilters(category.id);
+  const defaultOpenChars = getSectionDefaultOpenCharFilters(category.id);
+  const effectiveFilters = applyExcludedFilterKeysToActive(
+    applySelectedFilterKeysToActive(mergedActive, selectedFilterKeys),
+    excludedFilterKeys,
   );
 
-  const facets = applySelectedFacetKeys(
-    getSectionFacets(category.id, {
-      search,
-      nameIncludes: landing.nameIncludes,
-      active: hasActiveFilters(effectiveFilters) ? effectiveFilters : undefined,
-    }),
-    selectedFilterKeys
+  const facets = orderCharFacetsPreferredFirst(
+    applyExcludedFacetKeys(
+      applySelectedFacetKeys(
+        getSectionFacets(category.id, {
+          search,
+          nameIncludes: landing.nameIncludes,
+          active: hasActiveFilters(effectiveFilters) ? effectiveFilters : undefined,
+        }),
+        selectedFilterKeys
+      ),
+      excludedFilterKeys,
+    ),
+    defaultOpenChars
   );
 
   const hasFacets = Boolean(
@@ -378,6 +402,7 @@ export default async function SeoLandingPage({
               viewAll={viewAll}
               categorySlug={slug}
               brandSeoHrefs={brandSeoHrefs}
+              defaultOpenChars={defaultOpenChars}
             />
           )}
 

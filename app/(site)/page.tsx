@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { CategoryCard } from "@/components/catalog/CategoryCard";
+import { NewsTeaser } from "@/components/news/NewsTeaser";
 import { getRootCategories, getSectionProductCount } from "@/lib/data";
 import { getContentBlock } from "@/lib/content";
+import { getPublishedNews } from "@/lib/news/public";
 import {
   getMerchantReturnPolicy,
   getOfferShippingDetails,
@@ -56,10 +58,11 @@ export default async function HomePage() {
   const origin = getSiteOrigin();
   
   // Load dynamic content blocks
-  const [heroBlock, aboutBlock, contactsBlock] = await Promise.all([
+  const [heroBlock, aboutBlock, contactsBlock, newsItems] = await Promise.all([
     getContentBlock("hero"),
     getContentBlock("about"),
     getContentBlock("contacts"),
+    getPublishedNews({ limit: 12 }),
   ]);
   const contactsData = contactsBlock?.contacts || CONTACTS;
 
@@ -157,6 +160,8 @@ export default async function HomePage() {
           ))}
         </div>
       </section>
+
+      <NewsTeaser items={newsItems} />
 
       <section className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-6 px-4 pb-10 lg:grid-cols-[1.2fr_1fr] lg:px-6">
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">

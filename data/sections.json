@@ -952,54 +952,6 @@
     }
   },
   {
-    "id": 346,
-    "name": "Узлы крепления",
-    "parent": 295,
-    "external_id": "uzly-krepleniya-3029",
-    "metadata": {
-      "id": 346,
-      "name": "Узлы крепления",
-      "sort": 1002,
-      "code": "uzly-krepleniya-3029",
-      "url": "https://ssd.ru/catalog/montazh-i-izmerenie-mednozhilnykh-kabeley-svyazi/chugunnye-i-metallicheskie-izdeliya-dlya-naruzhnykh-kommunikatsiy/uzly-krepleniya-3029/",
-      "level": 3,
-      "parent_id": 295,
-      "picture": "https://ssd.ru/upload/resta.ssd/f4e/nn3qyme81gs7xav1oabcllguayffqg0w/02.webp"
-    }
-  },
-  {
-    "id": 347,
-    "name": "Натяжная и поддерживающая арматура",
-    "parent": 295,
-    "external_id": "natyazhnaya-i-podderzhivayushchaya-armatura-3034",
-    "metadata": {
-      "id": 347,
-      "name": "Натяжная и поддерживающая арматура",
-      "sort": 1003,
-      "code": "natyazhnaya-i-podderzhivayushchaya-armatura-3034",
-      "url": "https://ssd.ru/catalog/montazh-i-izmerenie-mednozhilnykh-kabeley-svyazi/chugunnye-i-metallicheskie-izdeliya-dlya-naruzhnykh-kommunikatsiy/natyazhnaya-i-podderzhivayushchaya-armatura-3034/",
-      "level": 3,
-      "parent_id": 295,
-      "picture": "https://ssd.ru/upload/resta.ssd/777/16vfadnxfjo1j4tduzhwhkm4qqpv2fge/001.webp"
-    }
-  },
-  {
-    "id": 348,
-    "name": "Защитная арматура",
-    "parent": 295,
-    "external_id": "zashchitnaya-armatura-3031",
-    "metadata": {
-      "id": 348,
-      "name": "Защитная арматура",
-      "sort": 1004,
-      "code": "zashchitnaya-armatura-3031",
-      "url": "https://ssd.ru/catalog/montazh-i-izmerenie-mednozhilnykh-kabeley-svyazi/chugunnye-i-metallicheskie-izdeliya-dlya-naruzhnykh-kommunikatsiy/zashchitnaya-armatura-3031/",
-      "level": 3,
-      "parent_id": 295,
-      "picture": "https://ssd.ru/upload/resta.ssd/ff3/skwmtxv4ser6ddumfjpq2is506ruu5x5/01.webp"
-    }
-  },
-  {
     "id": 349,
     "name": "Сцепная арматура",
     "parent": 295,
@@ -1173,38 +1125,6 @@
       "level": 3,
       "parent_id": 261,
       "picture": "https://ssd.ru/upload/resta.ssd/73f/xfxiwj3k8twlexvbuzb42v7upruvvz7b/01.webp"
-    }
-  },
-  {
-    "id": 412,
-    "name": "Фундаменты светофоров",
-    "parent": 273,
-    "external_id": "fundamenty_svetoforov",
-    "metadata": {
-      "id": 412,
-      "name": "Фундаменты светофоров",
-      "sort": 1003,
-      "code": "fundamenty_svetoforov",
-      "url": "https://ssd.ru/catalog/stroitelstvo-obektov-infrastruktury-svyazi/izdeliya-dlya-obshchegrazhdanskogo-stroitelstva/fundamenty_svetoforov/",
-      "level": 3,
-      "parent_id": 273,
-      "picture": "https://ssd.ru"
-    }
-  },
-  {
-    "id": 413,
-    "name": "Аксессуары для фундаментов",
-    "parent": 273,
-    "external_id": "aksessuary_dlya_fundamentov",
-    "metadata": {
-      "id": 413,
-      "name": "Аксессуары для фундаментов",
-      "sort": 1002,
-      "code": "aksessuary_dlya_fundamentov",
-      "url": "https://ssd.ru/catalog/stroitelstvo-obektov-infrastruktury-svyazi/izdeliya-dlya-obshchegrazhdanskogo-stroitelstva/aksessuary_dlya_fundamentov/",
-      "level": 3,
-      "parent_id": 273,
-      "picture": "https://ssd.ru/upload/resta.ssd/dd2/f1n1ijetzs8bq03tunznzt0g2wl0u1lz/01.webp"
     }
   },
   {
@@ -1733,22 +1653,6 @@
       "level": 3,
       "parent_id": 285,
       "picture": "https://ssd.ru/upload/resta.ssd/987/oclmyu5iu6t1ndpk2k1uvus0kyzty2yk/01.webp"
-    }
-  },
-  {
-    "id": 449,
-    "name": "Муфты полиэтиленовые для кабелей КСПП, ЗКП, ЗКВ",
-    "parent": 285,
-    "external_id": "mufty_polietilenovye_dlya_kabeley_kspp_zkp_zkv",
-    "metadata": {
-      "id": 449,
-      "name": "Муфты полиэтиленовые для кабелей КСПП, ЗКП, ЗКВ",
-      "sort": 1003,
-      "code": "mufty_polietilenovye_dlya_kabeley_kspp_zkp_zkv",
-      "url": "https://ssd.ru/catalog/montazh-i-izmerenie-mednozhilnykh-kabeley-svyazi/mufty-dlya-kabeley-s-obolochkami-iz-polietilena/mufty_polietilenovye_dlya_kabeley_kspp_zkp_zkv/",
-      "level": 3,
-      "parent_id": 285,
-      "picture": "https://ssd.ru/upload/resta.ssd/ca4/jgdppjm89c1pd6gwsunc5z0qgcx2gxoj/01_0.webp"
     }
   },
   {
@@ -2698,7 +2602,14 @@
       "url": "https://ssd.ru/catalog/stroitelstvo-obshchegorodskikh-i-zagorodnykh-obektov/strukturirovannye-kabelnye-sistemy/vitaya_para/",
       "level": 3,
       "parent_id": 281,
-      "picture": "https://ssd.ru/upload/resta.ssd/274/cag3x3fhnoziep74q7h0rbmxiif2wr6o/01.webp"
+      "picture": "https://ssd.ru/upload/resta.ssd/274/cag3x3fhnoziep74q7h0rbmxiif2wr6o/01.webp",
+      "default_open_filters": [
+        "char:Линия",
+        "char:Применение",
+        "char:Категория",
+        "char:Конструкция",
+        "char:Упаковка"
+      ]
     }
   },
   {
@@ -2714,23 +2625,113 @@
       "url": "https://ssd.ru/catalog/stroitelstvo-obshchegorodskikh-i-zagorodnykh-obektov/strukturirovannye-kabelnye-sistemy/patch_paneli/",
       "level": 3,
       "parent_id": 281,
-      "picture": "https://ssd.ru/upload/resta.ssd/b99/e8zlv3eedbd71876fx0ejg5f5xprxk6z/121203_03203_1.webp"
+      "picture": "https://ssd.ru/upload/resta.ssd/b99/e8zlv3eedbd71876fx0ejg5f5xprxk6z/121203_03203_1.webp",
+      "excluded_filters": [
+        "char:Кабельный организатор"
+      ],
+      "default_open_filters": [
+        "char:Линия",
+        "char:Категория",
+        "char:Тип панели",
+        "char:Конструкция",
+        "char:Форм-фактор"
+      ]
     }
   },
   {
     "id": 514,
-    "name": "Патч-корды UTP",
+    "name": "Патч-корды",
     "parent": 281,
     "external_id": "patch_kordy_utp",
     "metadata": {
       "id": 514,
-      "name": "Патч-корды UTP",
+      "name": "Патч-корды",
       "sort": 1003,
       "code": "patch_kordy_utp",
       "url": "https://ssd.ru/catalog/stroitelstvo-obshchegorodskikh-i-zagorodnykh-obektov/strukturirovannye-kabelnye-sistemy/patch_kordy_utp/",
       "level": 3,
       "parent_id": 281,
-      "picture": "https://ssd.ru/upload/resta.ssd/822/m866v5lt6i9j3o9on9eaf6n1v0v8ksn0/1.webp"
+      "picture": "https://ssd.ru/upload/resta.ssd/822/m866v5lt6i9j3o9on9eaf6n1v0v8ksn0/1.webp",
+      "default_open_filters": [
+        "char:Категория",
+        "char:Конструкция",
+        "char:Длина, м"
+      ]
+    }
+  },
+  {
+    "id": 686,
+    "name": "Модули Keystone",
+    "parent": 281,
+    "external_id": "moduli_keystone",
+    "metadata": {
+      "id": 686,
+      "name": "Модули Keystone",
+      "sort": 1004,
+      "code": "moduli_keystone",
+      "url": "/catalog/moduli_keystone/",
+      "level": 3,
+      "parent_id": 281,
+      "default_open_filters": [
+        "char:Категория",
+        "char:Конструкция"
+      ]
+    }
+  },
+  {
+    "id": 687,
+    "name": "Коннекторы RJ-45",
+    "parent": 281,
+    "external_id": "konnektory_rj45",
+    "metadata": {
+      "id": 687,
+      "name": "Коннекторы RJ-45",
+      "sort": 1005,
+      "code": "konnektory_rj45",
+      "url": "/catalog/konnektory_rj45/",
+      "level": 3,
+      "parent_id": 281,
+      "default_open_filters": [
+        "char:Категория",
+        "char:Конструкция"
+      ]
+    }
+  },
+  {
+    "id": 688,
+    "name": "Рабочие места",
+    "parent": 281,
+    "external_id": "rabochie_mesta_sks",
+    "metadata": {
+      "id": 688,
+      "name": "Рабочие места",
+      "sort": 1006,
+      "code": "rabochie_mesta_sks",
+      "url": "/catalog/rabochie_mesta_sks/",
+      "level": 3,
+      "parent_id": 281,
+      "default_open_filters": [
+        "char:Категория",
+        "char:Конструкция"
+      ]
+    }
+  },
+  {
+    "id": 689,
+    "name": "Рамки и лицевые панели",
+    "parent": 281,
+    "external_id": "ramki_i_licevye_paneli",
+    "metadata": {
+      "id": 689,
+      "name": "Рамки и лицевые панели",
+      "sort": 1007,
+      "code": "ramki_i_licevye_paneli",
+      "url": "/catalog/ramki_i_licevye_paneli/",
+      "level": 3,
+      "parent_id": 281,
+      "excluded_filters": [
+        "char:Объем упаковки, м3"
+      ]
     }
   },
   {
@@ -2741,28 +2742,12 @@
     "metadata": {
       "id": 515,
       "name": "Фурнитура для СКС",
-      "sort": 1004,
+      "sort": 1008,
       "code": "furnitura_dlya_sks",
       "url": "https://ssd.ru/catalog/stroitelstvo-obshchegorodskikh-i-zagorodnykh-obektov/strukturirovannye-kabelnye-sistemy/furnitura_dlya_sks/",
       "level": 3,
       "parent_id": 281,
       "picture": "https://ssd.ru/upload/resta.ssd/66d/48hebfhz1c8rh6qfgwxe0n3yz0aeugap/01.webp"
-    }
-  },
-  {
-    "id": 516,
-    "name": "Провода и кабели",
-    "parent": 281,
-    "external_id": "provoda_i_kabeli",
-    "metadata": {
-      "id": 516,
-      "name": "Провода и кабели",
-      "sort": 1005,
-      "code": "provoda_i_kabeli",
-      "url": "https://ssd.ru/catalog/stroitelstvo-obshchegorodskikh-i-zagorodnykh-obektov/strukturirovannye-kabelnye-sistemy/provoda_i_kabeli/",
-      "level": 3,
-      "parent_id": 281,
-      "picture": "https://ssd.ru/upload/resta.ssd/321/ad8g2tb819mt5buuqvlwuy13ovf00s36/0001.webp"
     }
   },
   {

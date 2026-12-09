@@ -16,4 +16,9 @@ export const MICROINFORM_PRODUCTS_PATH = path.join(
   "data",
   "products.microinform.json",
 );
+export const LAN_UNION_PRODUCTS_PATH = path.join(
+  process.cwd(),
+  "data",
+  "products.lan-union.json",
+);
 export const PUBLIC_IMAGES_DIR = path.join(process.cwd(), "public", "images");

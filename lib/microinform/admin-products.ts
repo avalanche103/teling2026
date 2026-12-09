@@ -4,6 +4,11 @@ import {
   readConceptProducts,
   writeConceptProducts,
 } from "@/lib/concept/store";
+import { LAN_UNION_ID_MIN } from "@/lib/lan-union/sku";
+import {
+  readLanUnionProducts,
+  writeLanUnionProducts,
+} from "@/lib/lan-union/store";
 import {
   readMicroinformProducts,
   readSsdSkuSet,
@@ -33,11 +38,26 @@ export function readAllProductsForAdmin(): ProductRaw[] {
     ...p,
     supplier: p.supplier || ("concept" as const),
   }));
-  return [...ssd, ...microinform, ...concept];
+  const lanUnion = readLanUnionProducts().map((p) => ({
+    ...p,
+    supplier: p.supplier || ("lan-union" as const),
+  }));
+  return [...ssd, ...microinform, ...concept, ...lanUnion];
 }
 
 export function writeProductUpdate(updated: ProductRaw): void {
-  if (updated.supplier === "concept" || updated.id >= CONCEPT_ID_MIN) {
+  if (updated.supplier === "lan-union" || updated.id >= LAN_UNION_ID_MIN) {
+    const products = readLanUnionProducts();
+    const idx = products.findIndex((p) => p.id === updated.id);
+    if (idx === -1) throw new Error("Lan Union product not found");
+    products[idx] = { ...updated, supplier: "lan-union" };
+    writeLanUnionProducts(products);
+    return;
+  }
+  if (
+    updated.supplier === "concept" ||
+    (updated.id >= CONCEPT_ID_MIN && updated.id < LAN_UNION_ID_MIN)
+  ) {
     const products = readConceptProducts();
     const idx = products.findIndex((p) => p.id === updated.id);
     if (idx === -1) throw new Error("Concept product not found");
@@ -91,10 +111,27 @@ export function writeVisibilityUpdates(updatesById: Map<number, boolean>): numbe
   });
   if (conceptChanged) writeConceptProducts(nextConcept);
 
-  return updatedCount + miChanged + conceptChanged;
+  const lanUnion = readLanUnionProducts();
+  let lanChanged = 0;
+  const nextLan = lanUnion.map((product) => {
+    const nextVisible = updatesById.get(product.id);
+    if (nextVisible === undefined || product.visible === nextVisible) return product;
+    lanChanged += 1;
+    return { ...product, visible: nextVisible, supplier: "lan-union" as const };
+  });
+  if (lanChanged) writeLanUnionProducts(nextLan);
+
+  return updatedCount + miChanged + conceptChanged + lanChanged;
 }
 
 export function deleteProductById(id: number): boolean {
+  if (id >= LAN_UNION_ID_MIN) {
+    const products = readLanUnionProducts();
+    const next = products.filter((p) => p.id !== id);
+    if (next.length === products.length) return false;
+    writeLanUnionProducts(next);
+    return true;
+  }
   if (id >= CONCEPT_ID_MIN) {
     const products = readConceptProducts();
     const next = products.filter((p) => p.id !== id);
@@ -119,5 +156,6 @@ export function deleteProductById(id: number): boolean {
 export function skuExistsAnywhere(sku: string): boolean {
   if (readSsdSkuSet().has(sku)) return true;
   if (readMicroinformProducts().some((p) => p.sku === sku)) return true;
-  return readConceptProducts().some((p) => p.sku === sku);
+  if (readConceptProducts().some((p) => p.sku === sku)) return true;
+  return readLanUnionProducts().some((p) => p.sku === sku);
 }

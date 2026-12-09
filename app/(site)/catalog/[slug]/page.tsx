@@ -16,7 +16,12 @@ import {
   getCategoryAncestors,
   getCategoryBySlug,
   getSectionFacets,
+  applyExcludedFacetKeys,
+  applyExcludedFilterKeysToActive,
+  getSectionDefaultOpenCharFilters,
+  getSectionExcludedFilters,
   getSectionSelectedFilters,
+  orderCharFacetsPreferredFirst,
   getSectionProducts,
   getSectionProductCount,
 } from "@/lib/data";
@@ -75,6 +80,21 @@ function hasNonCanonicalQuery(params: Record<string, string | string[] | undefin
 const CATALOG_SLUG_REDIRECTS: Record<string, string> = {
   analizatory_gigabit_ethernet: "analizatory_ethernet_setey",
   analizatory_10g_ethernet: "analizatory_ethernet_setey",
+  // Empty copper hangers (optical twins already filled)
+  "uzly-krepleniya-3029":
+    "chugunnye-i-metallicheskie-izdeliya-dlya-naruzhnykh-kommunikatsiy",
+  "natyazhnaya-i-podderzhivayushchaya-armatura-3034":
+    "chugunnye-i-metallicheskie-izdeliya-dlya-naruzhnykh-kommunikatsiy",
+  "zashchitnaya-armatura-3031":
+    "chugunnye-i-metallicheskie-izdeliya-dlya-naruzhnykh-kommunikatsiy",
+  // Empty foundation stubs
+  fundamenty_svetoforov: "izdeliya-dlya-obshchegrazhdanskogo-stroitelstva",
+  aksessuary_dlya_fundamentov: "izdeliya-dlya-obshchegrazhdanskogo-stroitelstva",
+  // Empty PE coupling niche
+  mufty_polietilenovye_dlya_kabeley_kspp_zkp_zkv:
+    "mufty-dlya-kabeley-s-obolochkami-iz-polietilena",
+  // SCS cable duplicate → twisted pair
+  provoda_i_kabeli: "vitaya_para",
 };
 
 export async function generateMetadata({ params, searchParams }: CategoryPageProps): Promise<Metadata> {
@@ -131,11 +151,22 @@ function applySelectedFacetKeys(
 ): SectionFacets {
   if (selectedKeys === null) return facets;
   const selectedSet = new Set(selectedKeys);
+  const charOrder = selectedKeys
+    .filter((k) => k.startsWith("char:"))
+    .map((k) => k.slice("char:".length));
+  const orderIndex = new Map(charOrder.map((name, i) => [name, i]));
+  const chars = facets.chars
+    .filter((facet) => selectedSet.has(`char:${facet.name}`))
+    .sort((a, b) => {
+      const ai = orderIndex.get(a.name) ?? Number.MAX_SAFE_INTEGER;
+      const bi = orderIndex.get(b.name) ?? Number.MAX_SAFE_INTEGER;
+      return ai - bi;
+    });
   return {
     brands: selectedSet.has("brand") ? facets.brands : [],
     priceMin: selectedSet.has("price") ? facets.priceMin : 0,
     priceMax: selectedSet.has("price") ? facets.priceMax : 0,
-    chars: facets.chars.filter((facet) => selectedSet.has(`char:${facet.name}`)),
+    chars,
   };
 }
 
@@ -205,9 +236,11 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
   }
 
   const selectedFilterKeys = getSectionSelectedFilters(category.id);
-  const effectiveFilters = applySelectedFilterKeysToActive(
-    activeFilters,
-    selectedFilterKeys
+  const excludedFilterKeys = getSectionExcludedFilters(category.id);
+  const defaultOpenChars = getSectionDefaultOpenCharFilters(category.id);
+  const effectiveFilters = applyExcludedFilterKeysToActive(
+    applySelectedFilterKeysToActive(activeFilters, selectedFilterKeys),
+    excludedFilterKeys,
   );
 
   const forceListing =
@@ -216,18 +249,30 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
     hasActiveFilters(effectiveFilters) ||
     sort !== "relevance" ||
     page > 1;
-  const isHub = category.children.length > 0 && !forceListing;
+  const visibleChildren = category.children
+    .map((child) => ({
+      child,
+      productCount: getSectionProductCount(child.id),
+    }))
+    .filter(({ productCount }) => productCount > 0);
+  const isHub = visibleChildren.length > 0 && !forceListing;
   const sectionTotal = getSectionProductCount(category.id);
 
   const facets = isHub
     ? null
-    : applySelectedFacetKeys(
-        getSectionFacets(category.id, {
-          search,
-          // Only pay for facet recompute when filters are actually applied.
-          active: hasActiveFilters(effectiveFilters) ? effectiveFilters : undefined,
-        }),
-        selectedFilterKeys
+    : orderCharFacetsPreferredFirst(
+        applyExcludedFacetKeys(
+          applySelectedFacetKeys(
+            getSectionFacets(category.id, {
+              search,
+              // Only pay for facet recompute when filters are actually applied.
+              active: hasActiveFilters(effectiveFilters) ? effectiveFilters : undefined,
+            }),
+            selectedFilterKeys
+          ),
+          excludedFilterKeys,
+        ),
+        defaultOpenChars
       );
 
   const hasFacets = Boolean(
@@ -265,7 +310,7 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
       page: nextPage,
       sort,
       layout,
-      view: viewAll || (category.children.length > 0 && forceListing) ? "all" : undefined,
+      view: viewAll || (visibleChildren.length > 0 && forceListing) ? "all" : undefined,
       filters: effectiveFilters,
     });
 
@@ -380,14 +425,14 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
               active={effectiveFilters}
               sort={sort}
               layout={layout}
-              viewAll={viewAll || category.children.length > 0}
+              viewAll={viewAll || visibleChildren.length > 0}
             />
           )}
         </div>
 
         {!isHub && <SeoLandingTags tags={seoTags} />}
 
-        {category.children.length > 0 && (
+        {visibleChildren.length > 0 && (
           <section className="mb-8">
             <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
               <h2 className="text-lg font-bold text-black">Подкатегории</h2>
@@ -401,11 +446,11 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
               )}
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {category.children.map((child) => (
+              {visibleChildren.map(({ child, productCount }) => (
                 <CategoryCard
                   key={child.id}
                   category={child}
-                  productCount={getSectionProductCount(child.id)}
+                  productCount={productCount}
                 />
               ))}
             </div>
@@ -421,9 +466,10 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
                 searchQuery={search}
                 sort={sort}
                 layout={layout}
-                viewAll={viewAll || category.children.length > 0}
+                viewAll={viewAll || visibleChildren.length > 0}
                 categorySlug={slug}
                 brandSeoHrefs={brandSeoHrefs}
+                defaultOpenChars={defaultOpenChars}
               />
             )}
 
@@ -456,7 +502,7 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
                   searchQuery={search}
                   sort={sort}
                   layout={layout}
-                  viewAll={viewAll || category.children.length > 0}
+                  viewAll={viewAll || visibleChildren.length > 0}
                   categorySlug={slug}
                   brandSeoHrefs={brandSeoHrefs}
                 />

@@ -1,3 +1,5 @@
+import { readFileSync } from "fs";
+import path from "path";
 import type { MetadataRoute } from "next";
 import {
   getAllProductSkus,
@@ -6,7 +8,9 @@ import {
   getProductLastModifiedBySku,
   getSectionLastModifiedBySlug,
 } from "@/lib/data";
+import { newsPath } from "@/lib/news/slug";
 import { listIndexableSeoLandings } from "@/lib/seo-landings";
+import type { NewsItem } from "@/lib/types";
 
 function getSiteOrigin(): string {
   const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim() || process.env.SITE_URL?.trim() || "https://teling.by";
@@ -14,6 +18,17 @@ function getSiteOrigin(): string {
     return new URL(raw).origin;
   } catch {
     return "https://teling.by";
+  }
+}
+
+function readPublishedNewsSync(): NewsItem[] {
+  try {
+    const raw = readFileSync(path.join(process.cwd(), "data", "news.json"), "utf-8");
+    const items = JSON.parse(raw) as NewsItem[];
+    if (!Array.isArray(items)) return [];
+    return items.filter((item) => item.status === "published" && item.slug);
+  } catch {
+    return [];
   }
 }
 
@@ -26,6 +41,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: `${origin}/`, lastModified: fallbackDate, changeFrequency: "weekly", priority: 1 },
     { url: `${origin}/catalog`, lastModified: fallbackDate, changeFrequency: "daily", priority: 0.9 },
+    { url: `${origin}/news`, lastModified: fallbackDate, changeFrequency: "daily", priority: 0.6 },
   ];
 
   const categoryRoutes: MetadataRoute.Sitemap = getAllSectionSlugs().map((slug) => ({
@@ -51,5 +67,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.7,
   }));
 
-  return [...staticRoutes, ...categoryRoutes, ...seoLandingRoutes, ...productRoutes];
+  const newsRoutes: MetadataRoute.Sitemap = readPublishedNewsSync().map((item) => ({
+    url: `${origin}${newsPath(item)}`,
+    lastModified: item.updatedAt ? new Date(item.updatedAt) : fallbackDate,
+    changeFrequency: "weekly" as const,
+    priority: 0.55,
+  }));
+
+  return [
+    ...staticRoutes,
+    ...categoryRoutes,
+    ...seoLandingRoutes,
+    ...productRoutes,
+    ...newsRoutes,
+  ];
 }

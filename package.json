@@ -11,6 +11,7 @@
     "start": "node scripts/start-next.cjs",
     "typecheck": "tsc --noEmit",
     "microinform:sync": "npx --yes tsx scripts/microinform-daily-sync.mts",
+    "news:sync": "npx --yes tsx scripts/news-sync.mts",
     "ssd:install": "python -m pip install -r ssd-admin-app/requirements.txt",
     "ssd:start": "cd ssd-admin-app && python app.py",
     "ssd:merge-sections": "cd ssd-admin-app && python merge_sections.py",

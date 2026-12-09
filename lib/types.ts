@@ -15,6 +15,16 @@ export interface SectionRaw {
     parent_id: number | null;
     picture: string;
     selected_filters?: string[];
+    /**
+     * Char/brand filter keys expanded by default in the catalog sidebar
+     * (e.g. "char:Линия", "brand"). Does not hide other filters.
+     */
+    default_open_filters?: string[];
+    /**
+     * Filter keys hidden for this section (e.g. "char:Кабельный организатор").
+     * Unlike selected_filters, this only removes listed keys.
+     */
+    excluded_filters?: string[];
     /** Set on sections created by Microinform sync. */
     source?: string;
   };
@@ -36,7 +46,7 @@ export interface ProductDocument {
   url: string;
 }
 
-export type ProductSupplier = "ssd" | "microinform" | "concept";
+export type ProductSupplier = "ssd" | "microinform" | "concept" | "lan-union";
 
 export interface ProductRaw {
   id: number;
@@ -294,4 +304,56 @@ export interface ContactsContent {
   address: string;
   phones: ContactPhone[];
   email: string;
+}
+
+// ---- Manufacturer news feed ----
+
+export type NewsSourceType = "rss" | "html";
+export type NewsItemStatus = "draft" | "published" | "hidden";
+
+export interface NewsHtmlSelectors {
+  /** Container for each news card on the list page. */
+  item: string;
+  title: string;
+  link: string;
+  date?: string;
+  summary?: string;
+  image?: string;
+}
+
+export interface NewsSource {
+  id: string;
+  brand: string;
+  type: NewsSourceType;
+  enabled: boolean;
+  feedUrl?: string;
+  listUrl?: string;
+  /** Extra list pages (e.g. SSD pagination). */
+  listUrls?: string[];
+  baseUrl?: string;
+  selectors?: NewsHtmlSelectors;
+  lastFetchedAt?: string | null;
+  lastError?: string | null;
+}
+
+export interface NewsItem {
+  id: string;
+  /** Source id, or `"manual"` for hand-entered posts. */
+  sourceId: string;
+  brand: string;
+  title: string;
+  summary: string;
+  /** Canonical public path segment for /news/[slug]. */
+  slug: string;
+  /** Original manufacturer URL (kept for sync/dedup; not used as public CTA). */
+  url: string;
+  /** Sanitized HTML body mirrored from the source article. */
+  bodyHtml?: string;
+  publishedAt: string;
+  imageUrl?: string | null;
+  status: NewsItemStatus;
+  bodyFetchedAt?: string | null;
+  bodyError?: string | null;
+  createdAt: string;
+  updatedAt: string;
 }

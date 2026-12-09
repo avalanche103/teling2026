@@ -13,6 +13,7 @@ from catalog_utils import (
     build_export_pricing,
     ensure_product_overrides_table,
     extract_offer_fields,
+    is_allowed_ssd_brand_in_scs_copper,
     is_blocked_export_brand,
     resolve_export_dir,
     safe_json_loads,
@@ -109,6 +110,8 @@ def export_products():
             meta_obj = safe_json_loads(metadata, {})
             if is_blocked_export_brand(vendor, meta_obj, name):
                 continue
+            if not is_allowed_ssd_brand_in_scs_copper(section_id, vendor, meta_obj):
+                continue
             offer_fields = extract_offer_fields(raw_json)
             pricing = build_export_pricing(price, offer_fields["distributor_discount"], price_override)
             effective = apply_product_overrides(name, pricing["price"], custom_name, vendor, custom_vendor, price_override)
@@ -188,6 +191,8 @@ def export_catalog_tree():
                 continue
             meta_obj = safe_json_loads(metadata, {})
             if is_blocked_export_brand(vendor, meta_obj, name):
+                continue
+            if not is_allowed_ssd_brand_in_scs_copper(section_id, vendor, meta_obj):
                 continue
             if section_id in sections:
                 offer_fields = extract_offer_fields(raw_json)

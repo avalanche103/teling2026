@@ -38,6 +38,16 @@ Uploader: one Paramiko session → SFTP `.next` tar → `node scripts/start-next
 Fail fast, wait 60–90s+ between attempts, do upload+restart in **one** connection.
 Do not hammer SSH.
 
+## Nginx vs FastPanel
+
+Keep **system nginx** on `:80`/`:443` (not `fastpanel2-nginx`). Prod harden:
+
+- `/opt/teling/scripts/nginx-sanitize-conf.sh` — strips quic / ssl-dup / parking
+- systemd drop-in `nginx.service.d/teling-sanitize.conf` — sanitize before `nginx -t`
+- `/opt/teling/scripts/teling-boot-watchdog.sh` — `@reboot` + every 5m; alerts `ant.izotov@gmail.com`
+
+Repo copies: `scripts/nginx-sanitize-conf.sh`, `scripts/teling-boot-watchdog.sh` (upload with LF). Details in personal skill.
+
 ## Code archive (excludes images)
 
 ```powershell

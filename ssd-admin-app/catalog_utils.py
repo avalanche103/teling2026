@@ -41,6 +41,11 @@ BYN_CURRENCY_CODE = "BYN"
 # Brands supplied by Concept Technology — never export from SSD.
 BLOCKED_EXPORT_BRANDS = frozenset({"KIWI", "EXFO"})
 
+# Copper SCS component shelves on the site (Витая пара / панели / патч-корды / фурнитура).
+# SSD may only export TELING here; Lan Union comes from a separate feed.
+SCS_COPPER_SECTION_IDS = frozenset({512, 513, 514, 515})
+SCS_COPPER_ALLOWED_EXPORT_BRANDS = frozenset({"TELING"})
+
 
 def normalize_brand_token(value: Any) -> str:
     return str(value or "").strip().upper()
@@ -73,6 +78,42 @@ def is_blocked_export_brand(
         return True
     if "KIWI" in blob.split() or "KIWI-" in blob:
         return True
+    return False
+
+
+def is_allowed_ssd_brand_in_scs_copper(
+    section_id: Any = None,
+    vendor: Any = None,
+    metadata: Any = None,
+) -> bool:
+    """
+    For sections 512–515, SSD export may keep only TELING.
+    Outside those sections always True.
+    """
+    try:
+        sid = int(section_id) if section_id is not None else None
+    except (TypeError, ValueError):
+        sid = None
+    if sid is None or sid not in SCS_COPPER_SECTION_IDS:
+        return True
+
+    meta = metadata if isinstance(metadata, dict) else {}
+    if isinstance(metadata, str):
+        try:
+            meta = json.loads(metadata) if metadata else {}
+        except Exception:
+            meta = {}
+    brand = normalize_brand_token(meta.get("brand") if isinstance(meta, dict) else "")
+    vend = normalize_brand_token(vendor)
+    for token in (brand, vend):
+        if not token:
+            continue
+        compact = token.replace(" ", "").replace("-", "").replace("_", "").replace(".", "")
+        if token in SCS_COPPER_ALLOWED_EXPORT_BRANDS or compact == "TELING":
+            return True
+        for allowed in SCS_COPPER_ALLOWED_EXPORT_BRANDS:
+            if token.startswith(f"{allowed} "):
+                return True
     return False
 
 

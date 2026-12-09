@@ -30,6 +30,7 @@ import {
 } from "./microinform/chars";
 import { inferUpsBrand } from "./microinform/ups-brand";
 import { isConceptOwnedBrand } from "./concept/blocked-brands";
+import { isAllowedInScsCopperSection } from "./scs-section-policy";
 
 // ---- Module-level lazy caches ----
 
@@ -136,6 +137,7 @@ function getProductsRaw(): ProductRaw[] {
     const ssdPath = path.join(process.cwd(), "data", "products.json");
     const microinformPath = path.join(process.cwd(), "data", "products.microinform.json");
     const conceptPath = path.join(process.cwd(), "data", "products.concept.json");
+    const lanUnionPath = path.join(process.cwd(), "data", "products.lan-union.json");
     const ssd = readJsonProductsFile(ssdPath, "products.json")
       .filter(
         (product) =>
@@ -161,13 +163,32 @@ function getProductsRaw(): ProductRaw[] {
           supplier: product.supplier || ("concept" as const),
         }),
     );
-    _products = [...ssd, ...microinform, ...concept];
+    const lanUnion = readJsonProductsFile(lanUnionPath, "products.lan-union.json").map(
+      (product) =>
+        normalizeSharedUpsProduct({
+          ...product,
+          supplier: product.supplier || ("lan-union" as const),
+        }),
+    );
+    _products = [...ssd, ...microinform, ...concept, ...lanUnion];
   }
   return _products;
 }
 
 function isProductVisible(product: ProductRaw): boolean {
-  return product.visible !== false;
+  if (product.visible === false) return false;
+  // Copper SCS shelves (512–515, 686–689): only Lan Union / TELING on the public site.
+  if (
+    !isAllowedInScsCopperSection({
+      sectionId: product.section_id,
+      vendor: product.vendor,
+      brand: product.metadata?.brand,
+      supplier: product.supplier,
+    })
+  ) {
+    return false;
+  }
+  return true;
 }
 
 function parseUpdatedTimestamp(value: string | undefined): Date | null {
@@ -198,7 +219,7 @@ function maxDate(a: Date | null, b: Date | null): Date | null {
   return a.getTime() >= b.getTime() ? a : b;
 }
 
-function getVisibleProductsRaw(): ProductRaw[] {
+export function getVisibleProductsRaw(): ProductRaw[] {
   return getProductsRaw().filter(isProductVisible);
 }
 
@@ -239,7 +260,7 @@ function getProductImageSources() {
   return sources;
 }
 
-function getLocalImageUrls(sku: string): string[] {
+export function getLocalImageUrls(sku: string): string[] {
   const extensions = ["webp", "jpg", "jpeg", "png"];
   const imageSources = getProductImageSources();
   // Prefer reordered packshot-first (`_p`), then enrich (`_g`), then legacy (`_`).
@@ -320,12 +341,24 @@ const SECTION_IMAGE_MIN_PRICE_BYN = 100;
 
 type SectionImagePick = SectionPopularImageEntry;
 
+/** Earlier site article (SKU) wins; numeric-aware so 930001 < 930010. */
+function compareSkuAsc(a: string, b: string): number {
+  return a.localeCompare(b, "ru", { numeric: true, sensitivity: "base" });
+}
+
 /**
- * Section photo rank: more views, then local packshot, then earlier product id, then name Z→A.
- * Product id is the creation order — the catalog has no separate created-at field.
+ * Section photo rank: more views first.
+ * If neither product has views yet → earlier article (SKU).
+ * Otherwise (views tied > 0): local packshot, earlier product id, name Z→A.
  */
 function isBetterSectionImage(next: SectionImagePick, prev: SectionImagePick): boolean {
   if (next.views !== prev.views) return next.views > prev.views;
+
+  if (next.views === 0 && prev.views === 0) {
+    const skuCmp = compareSkuAsc(next.sku || "", prev.sku || "");
+    if (skuCmp !== 0) return skuCmp < 0;
+  }
+
   const nextLocal = next.url.startsWith("/images/");
   const prevLocal = prev.url.startsWith("/images/");
   if (nextLocal !== prevLocal) return nextLocal;
@@ -531,6 +564,76 @@ export function getSectionSelectedFilters(sectionId: number): string[] | null {
   const selected = section.metadata?.selected_filters;
   if (!Array.isArray(selected)) return null;
   return selected.filter((v): v is string => typeof v === "string" && v.trim().length > 0);
+}
+
+/**
+ * Filter keys that should start expanded in the sidebar.
+ * Char keys are returned without the `char:` prefix for UI group names.
+ */
+export function getSectionDefaultOpenCharFilters(sectionId: number): string[] {
+  const section = getSectionsRaw().find((s) => s.id === sectionId);
+  const raw = section?.metadata?.default_open_filters;
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((v): v is string => typeof v === "string" && v.startsWith("char:"))
+    .map((v) => v.slice("char:".length).trim())
+    .filter(Boolean);
+}
+
+/** Keys removed from the public sidebar for this section. */
+export function getSectionExcludedFilters(sectionId: number): string[] {
+  const section = getSectionsRaw().find((s) => s.id === sectionId);
+  const raw = section?.metadata?.excluded_filters;
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((v): v is string => typeof v === "string" && v.trim().length > 0);
+}
+
+export function applyExcludedFacetKeys(
+  facets: SectionFacets,
+  excludedKeys: string[],
+): SectionFacets {
+  if (!excludedKeys.length) return facets;
+  const excluded = new Set(excludedKeys);
+  return {
+    brands: excluded.has("brand") ? [] : facets.brands,
+    priceMin: excluded.has("price") ? 0 : facets.priceMin,
+    priceMax: excluded.has("price") ? 0 : facets.priceMax,
+    chars: facets.chars.filter((facet) => !excluded.has(`char:${facet.name}`)),
+  };
+}
+
+export function applyExcludedFilterKeysToActive(
+  active: ActiveFilters,
+  excludedKeys: string[],
+): ActiveFilters {
+  if (!excludedKeys.length) return active;
+  const excluded = new Set(excludedKeys);
+  const charFilters = Object.fromEntries(
+    Object.entries(active.charFilters).filter(
+      ([name]) => !excluded.has(`char:${name}`),
+    ),
+  );
+  return {
+    brands: excluded.has("brand") ? [] : active.brands,
+    priceMin: excluded.has("price") ? null : active.priceMin,
+    priceMax: excluded.has("price") ? null : active.priceMax,
+    charFilters,
+  };
+}
+
+/** Put preferred-open char facets first (in given order), keep the rest after. */
+export function orderCharFacetsPreferredFirst(
+  facets: SectionFacets,
+  preferredCharNames: string[],
+): SectionFacets {
+  if (!preferredCharNames.length) return facets;
+  const byName = new Map(facets.chars.map((f) => [f.name, f]));
+  const preferred = preferredCharNames
+    .map((name) => byName.get(name))
+    .filter((f): f is SectionFacets["chars"][number] => Boolean(f));
+  const preferredSet = new Set(preferredCharNames);
+  const rest = facets.chars.filter((f) => !preferredSet.has(f.name));
+  return { ...facets, chars: [...preferred, ...rest] };
 }
 
 /** Returns ancestor chain from root to parent (not including self) */
@@ -924,14 +1027,23 @@ export function getSectionProductCount(sectionId: number): number {
 }
 
 export function getCatalogNavTree(): CatalogNavNode[] {
-  const mapNode = (cat: Category): CatalogNavNode => ({
-    id: cat.id,
-    name: cat.name,
-    slug: cat.slug,
-    productCount: getSectionProductCount(cat.id),
-    children: cat.children.map(mapNode),
-  });
-  return getRootCategories().map(mapNode);
+  const mapNode = (cat: Category): CatalogNavNode | null => {
+    const productCount = getSectionProductCount(cat.id);
+    if (productCount === 0) return null;
+    const children = cat.children
+      .map(mapNode)
+      .filter((child): child is CatalogNavNode => child !== null);
+    return {
+      id: cat.id,
+      name: cat.name,
+      slug: cat.slug,
+      productCount,
+      children,
+    };
+  };
+  return getRootCategories()
+    .map(mapNode)
+    .filter((node): node is CatalogNavNode => node !== null);
 }
 
 function scoreProductForSearch(p: ProductRaw, variants: string[]): number {
@@ -1491,7 +1603,10 @@ export function getSectionFacets(
 
 /** Returns all section external_ids (slugs) for static params generation */
 export function getAllSectionSlugs(): string[] {
-  return getSectionsRaw().map((s) => s.external_id).filter(Boolean);
+  return getSectionsRaw()
+    .filter((s) => getSectionProductCount(s.id) > 0)
+    .map((s) => s.external_id)
+    .filter(Boolean);
 }
 
 /** Returns all product SKUs for static params generation */

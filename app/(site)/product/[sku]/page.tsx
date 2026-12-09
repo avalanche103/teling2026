@@ -252,9 +252,10 @@ export default async function ProductPage({ params }: ProductPageProps) {
       ? { "@type": "Brand" as const, name: brandName }
       : undefined;
 
-  // Merchant listings require image — omit Product JSON-LD when none (keeps BreadcrumbList).
+  // Product rich results require offers|review|aggregateRating and an image.
+  // Omit Product JSON-LD when either is missing (keeps BreadcrumbList).
   const productSchema =
-    schemaImages.length > 0
+    offerSchema && schemaImages.length > 0
       ? {
           "@context": "https://schema.org",
           "@type": "Product",
@@ -267,7 +268,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
             product.description || "",
           ),
           image: schemaImages.length === 1 ? schemaImages[0] : schemaImages,
-          ...(offerSchema ? { offers: offerSchema } : {}),
+          offers: offerSchema,
         }
       : null;
 

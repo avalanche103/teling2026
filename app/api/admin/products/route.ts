@@ -81,7 +81,13 @@ function toListItem(product: ProductRaw): AdminProductListItem {
     vendor: product.vendor || "",
     supplier:
       product.supplier ||
-      (product.id >= 3_000_000 ? "concept" : product.id >= 2_000_000 ? "microinform" : null),
+      (product.id >= 4_000_000
+        ? "lan-union"
+        : product.id >= 3_000_000
+          ? "concept"
+          : product.id >= 2_000_000
+            ? "microinform"
+            : null),
     price: product.price,
     priceWithoutVat: product.price_without_vat,
     currency: product.currency,

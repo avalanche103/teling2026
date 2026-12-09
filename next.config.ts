@@ -79,6 +79,21 @@ const nextConfig: NextConfig = {
         hostname: "exfo.com",
         pathname: "/**",
       },
+      {
+        protocol: "https",
+        hostname: "lan-union.ru",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "www.lan-union.ru",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "lanunion.ru",
+        pathname: "/**",
+      },
     ],
     // WebP only: sharp AVIF flattens transparent cutouts to opaque white,
     // so catalog `bg-slate-100` never shows through product packshots.

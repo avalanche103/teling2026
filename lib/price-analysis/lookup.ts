@@ -1,6 +1,8 @@
 import type { ProductRaw } from "@/lib/types";
 import { CONCEPT_ID_MIN } from "@/lib/concept/sku";
 import { readConceptProducts } from "@/lib/concept/store";
+import { LAN_UNION_ID_MIN } from "@/lib/lan-union/sku";
+import { readLanUnionProducts } from "@/lib/lan-union/store";
 import { readMicroinformProducts } from "@/lib/microinform/store";
 import type { PriceAnalysisWatchlistItem } from "./types";
 
@@ -13,9 +15,15 @@ function productName(product: ProductRaw): string {
 }
 
 function inferSupplier(product: ProductRaw): PriceAnalysisWatchlistItem["supplier"] {
-  if (product.supplier === "concept" || product.supplier === "microinform" || product.supplier === "ssd") {
+  if (
+    product.supplier === "concept" ||
+    product.supplier === "microinform" ||
+    product.supplier === "ssd" ||
+    product.supplier === "lan-union"
+  ) {
     return product.supplier;
   }
+  if (product.id >= LAN_UNION_ID_MIN) return "lan-union";
   if (product.id >= CONCEPT_ID_MIN) return "concept";
   if (product.id >= 2_000_000) return "microinform";
   return null;
@@ -55,6 +63,17 @@ export function resolveWatchlistItem(
 ): PriceAnalysisWatchlistItem | null {
   if (!Number.isFinite(id) || id <= 0) return null;
 
+  if (id >= LAN_UNION_ID_MIN) {
+    try {
+      const found = readLanUnionProducts().find((p) => p.id === id);
+      if (found) {
+        return toWatchlistItem({ ...found, supplier: found.supplier || "lan-union" });
+      }
+    } catch {
+      /* fall through */
+    }
+  }
+
   if (id >= CONCEPT_ID_MIN) {
     try {
       const found = readConceptProducts().find((p) => p.id === id);
@@ -87,7 +106,13 @@ export function resolveWatchlistItem(
       sku: (hint.sku || "").trim(),
       name: (hint.name || hint.sku || `ID ${id}`).trim(),
       supplier:
-        id >= CONCEPT_ID_MIN ? "concept" : id >= 2_000_000 ? "microinform" : "ssd",
+        id >= LAN_UNION_ID_MIN
+          ? "lan-union"
+          : id >= CONCEPT_ID_MIN
+            ? "concept"
+            : id >= 2_000_000
+              ? "microinform"
+              : "ssd",
       price,
       priceWithoutVat: price > 0 ? Number((price / 1.2).toFixed(2)) : 0,
       costPrice: null,
@@ -105,7 +130,8 @@ export function watchlistItemToProductRaw(item: PriceAnalysisWatchlistItem): Pro
   const supplier =
     item.supplier === "microinform" ||
     item.supplier === "ssd" ||
-    item.supplier === "concept"
+    item.supplier === "concept" ||
+    item.supplier === "lan-union"
       ? item.supplier
       : undefined;
   return {

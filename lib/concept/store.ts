@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
 import type { ProductRaw, SectionRaw } from "@/lib/types";
 import {
   CONCEPT_DIR,
+  LAN_UNION_PRODUCTS_PATH,
   MICROINFORM_PRODUCTS_PATH,
   PRODUCTS_PATH,
   SECTION_MAP_PATH,
@@ -143,7 +144,12 @@ export function writeSections(sections: SectionRaw[]): void {
 
 export function readOccupiedSkus(): Set<string> {
   const set = new Set<string>();
-  for (const filePath of [SSD_PRODUCTS_PATH, MICROINFORM_PRODUCTS_PATH, PRODUCTS_PATH]) {
+  for (const filePath of [
+    SSD_PRODUCTS_PATH,
+    MICROINFORM_PRODUCTS_PATH,
+    PRODUCTS_PATH,
+    LAN_UNION_PRODUCTS_PATH,
+  ]) {
     if (!existsSync(filePath)) continue;
     const raw = readFileSync(filePath, "utf-8").trim();
     if (!raw || raw.startsWith("version https://git-lfs.github.com/spec/v1")) continue;

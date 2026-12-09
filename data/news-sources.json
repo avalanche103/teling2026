@@ -1,0 +1,114 @@
+[
+  {
+    "id": "moxa-news",
+    "brand": "MOXA",
+    "type": "rss",
+    "enabled": true,
+    "feedUrl": "https://www.moxa.com/en/rss/moxa-news",
+    "lastFetchedAt": "2026-12-09T21:55:59.057Z",
+    "lastError": null
+  },
+  {
+    "id": "moxa-new-products",
+    "brand": "MOXA",
+    "type": "rss",
+    "enabled": true,
+    "feedUrl": "https://www.moxa.com/en/rss/moxa-new-products",
+    "lastFetchedAt": "2026-12-09T21:55:59.983Z",
+    "lastError": null
+  },
+  {
+    "id": "dlink-ru-news",
+    "brand": "D-Link",
+    "type": "html",
+    "enabled": true,
+    "listUrl": "https://www.dlink.ru/ru/news/",
+    "baseUrl": "https://www.dlink.ru",
+    "selectors": {
+      "item": ".news-block > div",
+      "date": "span",
+      "link": "a",
+      "title": "a"
+    },
+    "lastFetchedAt": "2026-12-09T21:56:00.334Z",
+    "lastError": null
+  },
+  {
+    "id": "exfo-press",
+    "brand": "EXFO",
+    "type": "html",
+    "enabled": true,
+    "listUrl": "https://www.exfo.com/en/corporate/news-events/press-releases/",
+    "baseUrl": "https://www.exfo.com",
+    "selectors": {
+      "item": "div.flex.flex-col.border-b.border-gray-90",
+      "date": "p.text-xs",
+      "link": "a:has(h3)",
+      "title": "h3"
+    },
+    "lastFetchedAt": "2026-12-09T21:56:00.755Z",
+    "lastError": null
+  },
+  {
+    "id": "ssd-ru-news",
+    "brand": "ССД",
+    "type": "html",
+    "enabled": true,
+    "listUrl": "https://ssd.ru/news/",
+    "listUrls": [
+      "https://ssd.ru/news/?PAGEN_1=2&ap=y",
+      "https://ssd.ru/news/?PAGEN_1=3&ap=y"
+    ],
+    "baseUrl": "https://ssd.ru",
+    "selectors": {
+      "item": ".news-excerpt",
+      "title": ".news-excerpt__title a",
+      "link": ".news-excerpt__title a",
+      "date": ".news-excerpt__date span",
+      "summary": ".news-excerpt__text",
+      "image": ".news-excerpt__image img"
+    },
+    "lastFetchedAt": "2026-12-09T22:20:41.369Z",
+    "lastError": null
+  },
+  {
+    "id": "lan-union-news",
+    "brand": "Лан Юнион",
+    "type": "html",
+    "enabled": true,
+    "listUrl": "https://lan-union.ru/about/news",
+    "baseUrl": "https://lan-union.ru",
+    "selectors": {
+      "item": ".com-content-category-blog__item.blog-item",
+      "title": ".page-header h2 a",
+      "link": ".page-header h2 a",
+      "date": ".lu-article-meta time",
+      "image": "figure.item-image img"
+    },
+    "lastFetchedAt": "2026-12-09T22:50:42.254Z",
+    "lastError": null
+  },
+  {
+    "id": "kiwitech-news",
+    "brand": "Кивитех",
+    "type": "html",
+    "enabled": true,
+    "listUrl": "https://kiwitech.ru/news/",
+    "listUrls": [
+      "https://kiwitech.ru/news/?PAGEN_1=2",
+      "https://kiwitech.ru/news/?PAGEN_1=3",
+      "https://kiwitech.ru/news/?PAGEN_1=4",
+      "https://kiwitech.ru/news/?PAGEN_1=5"
+    ],
+    "baseUrl": "https://kiwitech.ru",
+    "selectors": {
+      "item": ".items-list__item",
+      "title": ".items-list__item-title",
+      "link": "a.items-list__link",
+      "date": ".items-list__item-company",
+      "image": ".items-list__item-image"
+    },
+    "lastFetchedAt": "2026-12-09T22:52:59.143Z",
+    "lastError": null
+  }
+]
