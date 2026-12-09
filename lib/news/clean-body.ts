@@ -187,6 +187,43 @@ export function stripLeadingDateline(html: string): string {
   return (root.html() || "").trim();
 }
 
+/**
+ * Lan Union press footers like:
+ * "Подробнее об инструменте — в каталоге. Запросить прайс-лист… 8 (495) 646 13 00."
+ */
+function isLanUnionCtaText(text: string): boolean {
+  const value = text.replace(/\s+/g, " ").trim();
+  if (!value) return false;
+  if (/запросить\s+прайс/i.test(value)) return true;
+  if (/уточнить\s+цену\s+и\s+сроки/i.test(value)) return true;
+  if (/8\s*\(?\s*495\s*\)?\s*646\s*[-–]?\s*13\s*[-–]?\s*00/.test(value)) return true;
+  if (/tel:\s*8?4956461300/i.test(value)) return true;
+  if (/подробнее\b/i.test(value) && /\bв\s+каталоге\b/i.test(value) && value.length < 280) {
+    return true;
+  }
+  return false;
+}
+
+/** Drop trailing Lan Union sales CTA paragraphs from article HTML. */
+export function stripLanUnionCta(html: string): string {
+  const $ = cheerio.load(`<div id="teling-clean">${html}</div>`);
+  const root = $("#teling-clean");
+  const children = root.children().toArray();
+
+  for (let i = children.length - 1; i >= 0; i -= 1) {
+    const $el = $(children[i]);
+    const text = $el.text().replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
+    if (!text) {
+      $el.remove();
+      continue;
+    }
+    if (!isLanUnionCtaText(text) && !isLanUnionCtaText($el.html() || "")) break;
+    $el.remove();
+  }
+
+  return (root.html() || "").trim();
+}
+
 export function cleanArticleBody(
   html: string,
   options?: { heroUrl?: string | null }
@@ -194,6 +231,7 @@ export function cleanArticleBody(
   let out = html;
   out = stripCompanyBoilerplate(out);
   out = stripLeadingDateline(out);
+  out = stripLanUnionCta(out);
   out = dedupeBodyImages(out);
   out = stripLeadingHeroFromBody(out, options?.heroUrl ?? null);
   return out.trim();
