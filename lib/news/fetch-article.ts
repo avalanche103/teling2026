@@ -1,6 +1,6 @@
 import * as cheerio from "cheerio";
 import { fetchTextWithCurlFallback } from "@/lib/microinform/http-fetch";
-import { cleanArticleBody } from "./clean-body";
+import { cleanArticleBody, unwrapPartnerChrome } from "./clean-body";
 import { absoluteUrl } from "./normalize";
 import { htmlToPlainSummary, sanitizeArticleHtml } from "./sanitize";
 
@@ -32,7 +32,13 @@ const HOST_SELECTORS: { test: RegExp; selectors: string[] }[] = [
   },
   {
     test: /kiwitech\.ru/i,
-    selectors: [".detail-block.desc .content", ".detail.news .content", ".detail.news"],
+    // Prefer description content only — avoid .detail.news chrome (chips / top-meta).
+    selectors: [
+      ".detail-block.desc .content",
+      ".detail-block.desc",
+      ".detail.news .introtext",
+      ".detail.news .content",
+    ],
   },
 ];
 
@@ -51,7 +57,62 @@ const GENERIC_SELECTORS = [
   "#content",
 ];
 
+function stripChromeClone(el: { clone: () => any; length: number }) {
+  if (!el.length) {
+    return { html: () => "", text: () => "" };
+  }
+  const clone = el.clone();
+  clone
+    .find(
+      "nav, header, footer, aside, script, style, .share, .social, .related, .top-meta, .chip, .detail-image"
+    )
+    .remove();
+  return clone;
+}
+
+/** Kiwitech: introtext (sans chips) + description content, not the chrome shell. */
+function pickKiwitechBody($: ReturnType<typeof cheerio.load>): string {
+  const intro = stripChromeClone($(".detail.news .introtext").first());
+  const content = stripChromeClone($(".detail-block.desc .content").first());
+  const fallback = stripChromeClone($(".detail-block.desc").first());
+
+  const introText = intro.text().replace(/\s+/g, " ").trim();
+  let introHtml = (intro.html() || "").trim();
+  // Bare text nodes without a block wrapper → wrap in <p>.
+  if (introHtml && !/<(p|div|h[1-6]|ul|ol|table)\b/i.test(introHtml)) {
+    introHtml = `<p>${introHtml}</p>`;
+  }
+
+  let contentHtml = (content.html() || "").trim();
+  if (!contentHtml) contentHtml = (fallback.html() || "").trim();
+  const contentText = contentHtml
+    ? cheerio.load(`<div id="x">${contentHtml}</div>`)("#x").text().replace(/\s+/g, " ").trim()
+    : "";
+
+  const parts: string[] = [];
+  if (introHtml && introText.length >= 40) {
+    // Skip intro when the description already starts with the same lead.
+    const lead = introText.slice(0, Math.min(80, introText.length)).toLowerCase();
+    if (!contentText.toLowerCase().startsWith(lead)) {
+      parts.push(introHtml);
+    }
+  }
+  if (contentHtml && contentText.length >= 40) {
+    parts.push(contentHtml);
+  }
+  const combined = parts.join("\n");
+  if (combined.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().length >= 80) {
+    return combined;
+  }
+  return "";
+}
+
 function pickBodyHtml($: ReturnType<typeof cheerio.load>, pageUrl: string): string {
+  if (/kiwitech\.ru/i.test(pageUrl)) {
+    const kiwi = pickKiwitechBody($);
+    if (kiwi) return kiwi;
+  }
+
   const hostSelectors =
     HOST_SELECTORS.find((row) => row.test.test(pageUrl))?.selectors || [];
   const selectors = [...hostSelectors, ...GENERIC_SELECTORS];
@@ -59,8 +120,7 @@ function pickBodyHtml($: ReturnType<typeof cheerio.load>, pageUrl: string): stri
   for (const sel of selectors) {
     const el = $(sel).first();
     if (!el.length) continue;
-    const clone = el.clone();
-    clone.find("nav, header, footer, aside, script, style, .share, .social, .related").remove();
+    const clone = stripChromeClone($, el);
     const html = (clone.html() || "").trim();
     const text = clone.text().replace(/\s+/g, " ").trim();
     if (text.length >= 120 && html.length >= 80) {
@@ -116,18 +176,22 @@ export function extractArticleFromHtml(html: string, pageUrl: string): FetchedAr
   if (!rawBody) {
     throw new Error(`Could not extract article body from ${pageUrl}`);
   }
-  let bodyHtml = sanitizeArticleHtml(rawBody, pageUrl);
+  // Unwrap partner widgets while class hooks still exist, then strip attrs.
+  let bodyHtml = sanitizeArticleHtml(unwrapPartnerChrome(rawBody), pageUrl);
   const imageUrl = pickImage($, pageUrl) || pickFirstBodyImage(bodyHtml);
-  bodyHtml = cleanArticleBody(bodyHtml, { heroUrl: imageUrl });
+  const pageTitle =
+    $(".detail.news h1, h1").first().text().replace(/\s+/g, " ").trim() ||
+    $('meta[property="og:title"]').attr("content")?.trim() ||
+    "";
+  bodyHtml = cleanArticleBody(bodyHtml, { heroUrl: imageUrl, title: pageTitle });
   if (!bodyHtml || stripLen(bodyHtml) < 80) {
     throw new Error(`Article body too short after sanitize: ${pageUrl}`);
   }
-  const ogTitle = $('meta[property="og:title"]').attr("content")?.trim();
   return {
     bodyHtml,
     summary: htmlToPlainSummary(bodyHtml, 400),
     imageUrl,
-    title: ogTitle,
+    title: pageTitle || undefined,
   };
 }
 

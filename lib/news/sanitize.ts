@@ -37,6 +37,8 @@ const ALLOWED_TAGS = new Set([
   "td",
   "sup",
   "sub",
+  "video",
+  "source",
 ]);
 
 const DROP_TAGS = new Set([
@@ -56,6 +58,21 @@ const DROP_TAGS = new Set([
   "header",
   "footer",
   "aside",
+]);
+
+/** Keep only semantic attrs — partner class/id/data chrome is dropped. */
+const KEEP_ATTRS = new Set([
+  "href",
+  "src",
+  "alt",
+  "title",
+  "colspan",
+  "rowspan",
+  "controls",
+  "playsinline",
+  "preload",
+  "poster",
+  "type",
 ]);
 
 /** Sanitize article HTML and absolutize media/links against the source page. */
@@ -81,7 +98,29 @@ export function sanitizeArticleHtml(html: string, pageUrl: string): string {
         $(el).removeAttr(name);
         continue;
       }
-      if (lower === "href" || lower === "src") {
+      if (lower.startsWith("data-") || lower === "class" || lower === "id") {
+        $(el).removeAttr(name);
+        continue;
+      }
+      if (
+        lower === "width" ||
+        lower === "height" ||
+        lower === "border" ||
+        lower === "align" ||
+        lower === "valign" ||
+        lower === "cellpadding" ||
+        lower === "cellspacing" ||
+        lower === "target" ||
+        lower === "rel"
+      ) {
+        $(el).removeAttr(name);
+        continue;
+      }
+      if (!KEEP_ATTRS.has(lower)) {
+        $(el).removeAttr(name);
+        continue;
+      }
+      if (lower === "href" || lower === "src" || lower === "poster") {
         const raw = attribs[name] || "";
         if (!raw || raw.trim().toLowerCase().startsWith("javascript:")) {
           $(el).removeAttr(name);

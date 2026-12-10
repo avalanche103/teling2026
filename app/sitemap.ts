@@ -42,6 +42,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${origin}/`, lastModified: fallbackDate, changeFrequency: "weekly", priority: 1 },
     { url: `${origin}/catalog`, lastModified: fallbackDate, changeFrequency: "daily", priority: 0.9 },
     { url: `${origin}/news`, lastModified: fallbackDate, changeFrequency: "daily", priority: 0.6 },
+    {
+      url: `${origin}/sistema-navigator`,
+      lastModified: fallbackDate,
+      changeFrequency: "monthly",
+      priority: 0.5,
+    },
   ];
 
   const categoryRoutes: MetadataRoute.Sitemap = getAllSectionSlugs().map((slug) => ({

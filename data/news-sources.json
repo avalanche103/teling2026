@@ -3,7 +3,7 @@
     "id": "moxa-news",
     "brand": "MOXA",
     "type": "rss",
-    "enabled": true,
+    "enabled": false,
     "feedUrl": "https://www.moxa.com/en/rss/moxa-news",
     "lastFetchedAt": "2026-12-09T21:55:59.057Z",
     "lastError": null
@@ -12,7 +12,7 @@
     "id": "moxa-new-products",
     "brand": "MOXA",
     "type": "rss",
-    "enabled": true,
+    "enabled": false,
     "feedUrl": "https://www.moxa.com/en/rss/moxa-new-products",
     "lastFetchedAt": "2026-12-09T21:55:59.983Z",
     "lastError": null

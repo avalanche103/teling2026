@@ -1,4 +1,10 @@
+import { cleanArticleBody } from "./clean-body";
 import { fetchArticle } from "./fetch-article";
+import {
+  resolveNewsRelatedSkus,
+  rewriteBodyLinksToCatalog,
+} from "./related-products";
+import { htmlToPlainSummary } from "./sanitize";
 import { readNewsItems, writeNewsItems } from "./store";
 
 function isWeakHeroUrl(url: string | null | undefined): boolean {
@@ -56,12 +62,27 @@ export async function enrichNewsBodies(options?: {
     if (index < 0) continue;
     try {
       const article = await fetchArticle(item.url);
+      // Re-clean with feed title so Kiwitech lead continuations get the headline.
+      let bodyHtml = cleanArticleBody(article.bodyHtml, {
+        heroUrl: pickBestImage(article.imageUrl, items[index].imageUrl),
+        title: items[index].title,
+      });
+      const draft = {
+        ...items[index],
+        bodyHtml,
+        summary: htmlToPlainSummary(bodyHtml, 400),
+        imageUrl: pickBestImage(article.imageUrl, items[index].imageUrl),
+        brand: items[index].brand,
+        title: items[index].title,
+      };
+      const relatedSkus = resolveNewsRelatedSkus(draft);
+      bodyHtml = rewriteBodyLinksToCatalog(bodyHtml, relatedSkus);
       items[index] = {
         ...items[index],
-        bodyHtml: article.bodyHtml,
-        // Always refresh preview text from cleaned body (avoid stale datelines).
-        summary: article.summary,
+        bodyHtml,
+        summary: htmlToPlainSummary(bodyHtml, 400),
         imageUrl: pickBestImage(article.imageUrl, items[index].imageUrl),
+        relatedSkus,
         bodyFetchedAt: now,
         bodyError: null,
         updatedAt: now,

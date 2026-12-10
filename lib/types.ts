@@ -352,6 +352,8 @@ export interface NewsItem {
   publishedAt: string;
   imageUrl?: string | null;
   status: NewsItemStatus;
+  /** Local catalog SKUs linked from this article (URL / model match). */
+  relatedSkus?: string[];
   bodyFetchedAt?: string | null;
   bodyError?: string | null;
   createdAt: string;

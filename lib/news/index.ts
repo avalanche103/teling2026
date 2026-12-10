@@ -7,3 +7,6 @@ export * from "./fetch-article";
 export * from "./enrich";
 export * from "./normalize";
 export * from "./slug";
+export * from "./related-products";
+export * from "./clean-body";
+export * from "./sanitize";
