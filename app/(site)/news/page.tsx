@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import { NewsCard } from "@/components/news/NewsCard";
 import { getPublishedNews } from "@/lib/news/public";
 
+/** Mutable data/news.json — must not bake list into Full Route Cache. */
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export const metadata: Metadata = {
   title: "Новости | Телинг групп",
   description:

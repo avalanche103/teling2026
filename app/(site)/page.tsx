@@ -10,6 +10,10 @@ import {
 } from "@/lib/merchant-policies";
 import type { ContactsContent } from "@/lib/types";
 
+/** News + content blocks come from mutable JSON — do not prerender for a year. */
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 function getReadableBadgeTextColor(color?: string): string {
   if (!color || !/^#[0-9a-fA-F]{6}$/.test(color)) {
     return "#ffffff";

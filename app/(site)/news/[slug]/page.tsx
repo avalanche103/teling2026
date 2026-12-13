@@ -5,6 +5,10 @@ import { ProductCard } from "@/components/catalog/ProductCard";
 import { loadRelatedProductCards } from "@/lib/news/related-products";
 import { formatNewsDate, getPublishedNewsBySlug } from "@/lib/news/public";
 
+/** Status can change after publish; avoid stale prerender for missing/hidden items. */
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 type PageProps = {
   params: Promise<{ slug: string }>;
 };

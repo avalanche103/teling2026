@@ -22,7 +22,9 @@ export function NewsCard({
       title={item.title}
       className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
     >
-      {/* Inline aspectRatio: project CSS has no Tailwind aspect-* utilities. */}
+      {/* Inline aspectRatio: project CSS has no Tailwind aspect-* utilities.
+          Contain (not cover): manufacturer art varies — banners, packshots, logos —
+          so we letterbox instead of cropping faces/products out of frame. */}
       <div
         className="relative w-full shrink-0 overflow-hidden bg-slate-100"
         style={{ aspectRatio: "16 / 9" }}
@@ -72,13 +74,19 @@ function NewsCardImage({ src }: { src: string | null }) {
   }
 
   return (
-    // External manufacturer CDNs — plain img avoids next/image host allowlist churn.
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={src}
-      alt=""
-      className="absolute inset-0 h-full w-full object-cover object-center transition duration-300 group-hover:scale-105"
-      loading="lazy"
-    />
+    <div
+      className="absolute inset-0 flex items-center justify-center"
+      style={{ padding: "0.75rem" }}
+    >
+      {/* External manufacturer CDNs — plain img avoids next/image host allowlist churn. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={src}
+        alt=""
+        className="object-contain object-center"
+        style={{ maxHeight: "100%", maxWidth: "100%" }}
+        loading="lazy"
+      />
+    </div>
   );
 }

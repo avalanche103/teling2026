@@ -1,7 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSession } from "@/lib/auth";
 import { getNewsItem, patchNewsItem } from "@/lib/news";
+import { revalidateNewsPaths } from "@/lib/news/revalidate";
 import type { NewsItemStatus } from "@/lib/types";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 type RouteParams = Promise<{ id: string }>;
 
@@ -70,6 +74,7 @@ export async function PATCH(
     if (!item) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
+    revalidateNewsPaths(item.slug);
     return NextResponse.json({ item });
   } catch (error) {
     console.error("Error patching news item:", error);

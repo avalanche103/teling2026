@@ -1,5 +1,5 @@
 {
-  "builtAt": "2026-11-25T21:23:17.821Z",
+  "builtAt": "2026-12-13T14:24:01.957Z",
   "entries": [
     {
       "vendor": "D-Link",
@@ -437,24 +437,10 @@
     },
     {
       "vendor": "D-Link",
-      "model": "DGS-1100-05PDV2",
-      "url": "https://dlink.ru/ru/products/1/2536.html",
-      "subtitle": "Управляемый L2 коммутатор с 5 портами 10/100/1000Base-T (2 порта PoE 802.3af, PoE-бюджет 18 Вт (802.3at) или 8 Вт (802.3af), 1 порт для питания коммутатора по PoE)",
-      "listingImage": "https://dlink.ru/up/prod/min/DGS-1100-05PDV2_A1_x.jpg"
-    },
-    {
-      "vendor": "D-Link",
       "model": "DGS-1100-05V2",
       "url": "https://dlink.ru/ru/products/1/2517.html",
       "subtitle": "Управляемый L2 коммутатор с 5 портами 10/100/1000Base-T",
       "listingImage": "https://dlink.ru/up/prod/min/DGS-1100-05V2_A1_x.jpg"
-    },
-    {
-      "vendor": "D-Link",
-      "model": "DGS-1100-08PLV2",
-      "url": "https://dlink.ru/ru/products/1/2518.html",
-      "subtitle": "Управляемый L2 коммутатор с 8 портами 10/100/1000Base-T (4 порта PoE 802.3af/at, PoE-бюджет 80 Вт)",
-      "listingImage": "https://dlink.ru/up/prod/min/DGS-1100-08PLV2_A1_x.jpg"
     },
     {
       "vendor": "D-Link",
@@ -3189,6 +3175,24 @@
       "model": "OS6256",
       "url": "https://origo-networks.ru/products/1/146.html",
       "subtitle": "Управляемый L3 коммутатор 48x10G SFP+, 8x100G QSFP28"
+    },
+    {
+      "vendor": "Origo",
+      "model": "OS6228F",
+      "url": "https://origo-networks.ru/products/1/211.html",
+      "subtitle": "Управляемый L3 коммутатор 24x10G SFP+, 4x100G QSFP28"
+    },
+    {
+      "vendor": "Origo",
+      "model": "OS6228M",
+      "url": "https://origo-networks.ru/products/1/212.html",
+      "subtitle": "Управляемый L3 коммутатор 16x10G SFP+, 8x25G SFP28, 4x100G QSFP28"
+    },
+    {
+      "vendor": "Origo",
+      "model": "OS6228P/1200W",
+      "url": "https://origo-networks.ru/products/1/210.html",
+      "subtitle": "Управляемый L3 PoE-коммутатор 24x10GBase-T 802.3bt PoE, 4x100G QSFP28, PoE-бюджет 1200 Вт"
     },
     {
       "vendor": "Origo",
@@ -13047,6 +13051,12 @@
       "model": "CS84AC",
       "url": "https://aten.ru/support/artview.php?idx=7",
       "subtitle": "KVM-переключатель ATEN CS84AC, 4 порта (PS/2-USB, VGA)"
+    },
+    {
+      "vendor": "ATEN",
+      "model": "VS184A-AТ-G",
+      "url": "https://www.aten.com/global/en/products/%D0%BF%D1%80%D0%BE%D1%84%D0%B5%D1%81%D1%81%D0%B8%D0%BE%D0%BD%D0%B0%D0%BB%D1%8C%D0%BD%D1%8B%D0%B5-av-%D1%80%D0%B5%D1%88%D0%B5%D0%BD%D0%B8%D1%8F/%D0%B2%D0%B8%D0%B4%D0%B5%D0%BE-%D1%80%D0%B0%D0%B7%D0%B2%D0%B5%D1%82%D0%B2%D0%B8%D1%82%D0%B5%D0%BB%D0%B8/vs184a/",
+      "subtitle": "Видеоразветвитель ATEN VS184A-AТ-G (HDMI 4K, 4 порта)"
     }
   ]
 }

@@ -10,3 +10,4 @@ export * from "./slug";
 export * from "./related-products";
 export * from "./clean-body";
 export * from "./sanitize";
+export * from "./revalidate";

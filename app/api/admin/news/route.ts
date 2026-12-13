@@ -3,6 +3,9 @@ import { getSession } from "@/lib/auth";
 import { createNewsItem, enrichNewsBodies, getNewsItem, listNewsItems } from "@/lib/news";
 import type { NewsItemStatus } from "@/lib/types";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 async function requireEditor() {
   const session = await getSession();
   if (!session || !["admin", "employee"].includes(session.user.role)) {
